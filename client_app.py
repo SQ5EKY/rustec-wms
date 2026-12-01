@@ -4927,7 +4927,7 @@ def api_ewa_push_stock():
         if not item and idx_str in EWA_DEFAULT_NAMES:
             item = LocalItem.query.filter_by(name=EWA_DEFAULT_NAMES[idx_str]).first()
             if not item:
-                item = LocalItem(name=EWA_DEFAULT_NAMES[idx_str], warehouse='Główny', item_index=idx_str, quantity=qty_val)
+                item = LocalItem(name=EWA_DEFAULT_NAMES[idx_str], warehouse='Magazyn Główny', item_index=idx_str, quantity=qty_val)
                 db.session.add(item)
             else:
                 item.item_index = idx_str
@@ -4995,7 +4995,7 @@ def ensure_app_initialized():
                     ('RUSTEC - Atomizer 400ml', '0208', 1.0),
                 ]
                 for iname, iidx, iqty in default_items:
-                    db.session.add(LocalItem(name=iname, warehouse='Główny', item_index=iidx, quantity=iqty))
+                    db.session.add(LocalItem(name=iname, warehouse='Magazyn Główny', item_index=iidx, quantity=iqty))
             db.session.commit()
     except Exception as e:
         print(f"Błąd inicjalizacji bazy: {e}")
