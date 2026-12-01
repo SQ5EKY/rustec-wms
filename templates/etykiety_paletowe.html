@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Etykiety Paletowe - {{ item_name }}</title>
+    <style>
+        /* Standard Pallet Label 100x150mm */
+        @page {
+            size: 100mm 150mm;
+            margin: 0;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #e0e0e0;
+        }
+        .label-page {
+            width: 100mm;
+            height: 150mm;
+            background: #fff;
+            color: #000;
+            padding: 5mm;
+            box-sizing: border-box;
+            page-break-after: always;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 1px dashed #ccc; /* for preview */
+            margin: 0 auto 10px auto;
+        }
+        .label-page:last-child {
+            page-break-after: auto;
+        }
+        
+        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 10px; }
+        .header h1 { font-size: 24px; margin: 0; }
+        .header p { font-size: 12px; margin: 2px 0 0 0; }
+        
+        .content { flex-grow: 1; }
+        .item-name { font-size: 20px; font-weight: bold; margin-bottom: 10px; text-align: center; border: 1px solid #000; padding: 5px;}
+        
+        .info-row { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 5px; border-bottom: 1px solid #eee; padding-bottom: 3px; }
+        .info-row span { font-weight: bold; }
+        
+        .barcode-container { text-align: center; margin-top: 15px; }
+        .barcode-bars {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 24px;
+            letter-spacing: -2px;
+            transform: scale(1, 2.5);
+            margin: 20px 0;
+            display: inline-block;
+        }
+        .barcode-text { font-size: 14px; font-weight: bold; margin-top: 15px; }
+        
+        .footer { text-align: center; font-size: 12px; border-top: 2px solid #000; padding-top: 5px; margin-top: auto; }
+        
+        @media print {
+            body { background: #fff; }
+            .label-page { margin: 0; border: none; }
+            .no-print { display: none; }
+        }
+        
+        .controls {
+            text-align: center;
+            padding: 20px;
+            background: #333;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .controls button {
+            padding: 10px 20px;
+            background: #ff5e00;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 0 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls no-print">
+        <button onclick="window.print()">🖨️ Drukuj Etykiety Paletowe ({{ total_pallets }} szt.)</button>
+        <button onclick="history.back()" style="background: #555;">Wróć</button>
+        <p style="margin-top: 10px; font-size: 14px;">Wskazówka: Ustaw rozmiar papieru w drukarce na 100x150mm (Zebra/Standard) lub drukuj po 4 na A4.</p>
+    </div>
+
+    {% for label in labels %}
+    <div class="label-page">
+        <div class="header">
+            <h1>RUSTEC™ WMS</h1>
+            <p>ETYKIETA LOGISTYCZNA (PALETA)</p>
+        </div>
+        
+        <div class="content">
+            <div class="item-name">{{ item_name }}</div>
+            
+            <div class="info-row">Numer Palety: <span>{{ label.pallet_num }} / {{ total_pallets }}</span></div>
+            <div class="info-row">Ilość w opakowaniu: <span>{{ label.qty_per_pack }} szt.</span></div>
+            <div class="info-row">Liczba opakowań: <span>{{ label.packs }} szt.</span></div>
+            <div class="info-row" style="font-size: 20px; margin-top: 10px;">ŁĄCZNA ILOŚĆ: <span>{{ label.qty }} szt.</span></div>
+            <div class="info-row">Data Produkcji: <span>{{ date }}</span></div>
+            
+            <div class="barcode-container">
+                <!-- Simple CSS representation of a barcode -->
+                <div class="barcode-bars">||||| ||| ||||| || ||| ||</div>
+                <div class="barcode-text">PARTIA: {{ label.batch }}</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            Wygenerowano przez system RUSTEC AutoSync
+        </div>
+    </div>
+    {% endfor %}
+    
+    <script>
+        // window.onload = function() { window.print(); } // Opcjonalnie: automatyczny druk
+    </script>
+</body>
+</html>

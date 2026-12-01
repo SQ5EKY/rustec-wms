@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: rustec-wms
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 4 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.12
+      - key: SECRET_KEY
+        generateValue: true
+      - key: EWA_SYNC_SECRET
+        value: rustec_ewa_sync_secret_token_2026

@@ -1,0 +1,15 @@
+{
+  "api_token": "",
+  "org_id": "101295",
+  "sandbox": false,
+  "label_format": "A4",
+  "sending_method": "parcel_locker",
+  "dropoff_machine": "",
+  "sender_company": "LAX Aleksandra Kasztelan (RUSTEC)",
+  "sender_email": "kontakt@rustec.pl",
+  "sender_phone": "666975615",
+  "sender_street": "Kostrogaj",
+  "sender_building": "5",
+  "sender_city": "Płock",
+  "sender_post_code": "09-400"
+}

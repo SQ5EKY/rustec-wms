@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="content-header">
+    <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        <h2>Zarządzanie Pracownikami</h2>
+        <a href="{{ url_for('dashboard') }}" class="btn" style="background: var(--border-color); color: var(--text-main); padding: 8px 15px; text-decoration: none; border-radius: 4px;">Powrót do pulpitu</a>
+    </div>
+</div>
+
+<div class="content-body" style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px;">
+    <!-- Lista Pracowników -->
+    <div style="flex: 2; min-width: 300px; background: var(--bg-card); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color);">
+        <h3>Lista kont</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--border-color); text-align: left;">
+                    <th style="padding: 10px; color: var(--text-muted);">ID / Nazwa</th>
+                    <th style="padding: 10px; color: var(--text-muted);">Stanowisko (Rola)</th>
+                    <th style="padding: 10px; text-align: right; color: var(--text-muted);">Akcja</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 10px;"><strong>{{ u.username }}</strong></td>
+                    <td style="padding: 10px;">
+                        {% if u.role == 'wlasciciel' %}<span style="background:#dc3545; color:white; padding:3px 8px; border-radius:3px; font-size:12px;">Właściciel</span>
+                        {% elif u.role == 'magazyn' %}<span style="background:#28a745; color:white; padding:3px 8px; border-radius:3px; font-size:12px;">Magazyn</span>
+                        {% elif u.role == 'produkcja' %}<span style="background:#ffc107; color:black; padding:3px 8px; border-radius:3px; font-size:12px;">Produkcja</span>
+                        {% elif u.role == 'sprzedaz' %}<span style="background:#17a2b8; color:white; padding:3px 8px; border-radius:3px; font-size:12px;">Sprzedaż</span>
+                        {% else %}{{ u.role }}{% endif %}
+                    </td>
+                    <td style="padding: 10px; text-align: right; min-width: 150px;">
+                        <form method="POST" action="" id="form_pw_{{ u.id }}" style="display:inline;">
+                            <input type="hidden" name="action" value="change_password">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <input type="hidden" name="new_password" id="new_pw_{{ u.id }}" value="">
+                            <button type="button" class="btn" style="background: #17a2b8; color: white; border: none; padding: 5px 10px; font-size: 12px; cursor: pointer; border-radius: 3px; margin-right: 5px;" onclick="changePassword('{{ u.id }}', '{{ u.username }}')">Hasło</button>
+                        </form>
+                        {% if u.id != current_user.id %}
+                        <form method="POST" action="" onsubmit="return confirm('Czy na pewno chcesz usunąć pracownika?');" style="display:inline;">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="btn" style="background: #dc3545; color: white; border: none; padding: 5px 10px; font-size: 12px; cursor: pointer; border-radius: 3px;">Usuń</button>
+                        </form>
+                        {% else %}
+                        <span style="color: var(--text-muted); font-size:12px; margin-left: 5px;">(To Ty)</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Dodaj Pracownika -->
+    <div style="flex: 1; min-width: 250px; background: var(--bg-card); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); height: fit-content;">
+        <h3>Dodaj nowego pracownika</h3>
+        <form method="POST" action="" style="margin-top: 15px;">
+            <input type="hidden" name="action" value="add">
+            
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; color: var(--text-muted);">Login pracownika</label>
+                <input type="text" name="username" required style="width: 100%; padding: 10px; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px;">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; color: var(--text-muted);">Hasło</label>
+                <input type="password" name="password" required style="width: 100%; padding: 10px; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px;">
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; color: var(--text-muted);">Stanowisko (Rola)</label>
+                <select name="role" required style="width: 100%; padding: 10px; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px;">
+                    <option value="magazyn">Magazyn (Wydania, zbiórki)</option>
+                    <option value="produkcja">Produkcja (Receptury, mieszalnia)</option>
+                    <option value="sprzedaz">Sprzedaż (Kasa POS)</option>
+                    <option value="wlasciciel">Właściciel (Pełny dostęp)</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn" style="width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; font-size: 14px; font-weight: bold; cursor: pointer; border-radius: 4px;">Utwórz konto</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function changePassword(userId, username) {
+    let newPw = prompt("Wpisz nowe hasło dla konta: " + username);
+    if (newPw && newPw.trim() !== "") {
+        document.getElementById('new_pw_' + userId).value = newPw.trim();
+        document.getElementById('form_pw_' + userId).submit();
+    }
+}
+</script>
+{% endblock %}

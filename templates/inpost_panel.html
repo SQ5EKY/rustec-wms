@@ -1,0 +1,626 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .inpost-header-bar {
+        background: linear-gradient(135deg, #1c2536 0%, #111827 100%);
+        border: 1px solid #374151;
+        border-left: 5px solid #ffc400;
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: #fff;
+    }
+    .inpost-badge-yellow {
+        background: #ffc400;
+        color: #111;
+        font-weight: 900;
+        padding: 3px 10px;
+        border-radius: 4px;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+    }
+    .inpost-actions-top {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .btn-inpost {
+        padding: 8px 14px;
+        border-radius: 5px;
+        font-size: 12.5px;
+        font-weight: bold;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-inpost-yellow { background: #ffc400; color: #111; border-color: #eab308; }
+    .btn-inpost-yellow:hover { background: #facc15; }
+    .btn-inpost-green { background: #10b981; color: #fff; border-color: #059669; }
+    .btn-inpost-blue { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+    .btn-inpost-dark { background: #334155; color: #f8fafc; border-color: #475569; }
+    .btn-inpost-orange { background: #ff6600; color: #fff; border-color: #ea580c; }
+    .btn-inpost-red { background: #ef4444; color: #fff; border-color: #dc2626; }
+    .btn-inpost-red:hover { background: #dc2626; }
+    .btn-inpost-outline-red { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+    .btn-inpost-outline-red:hover { background: #fecaca; }
+
+    .order-card {
+        background: var(--bg-dark, #fff);
+        border: 1px solid #cbd5e1;
+        border-left: 5px solid #0284c7;
+        border-radius: 6px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+        color: #1e293b;
+    }
+    .order-card.highlighted {
+        border: 2px solid #ff6600;
+        border-left: 6px solid #ff6600;
+        box-shadow: 0 0 18px rgba(255, 102, 0, 0.25);
+    }
+    .order-card.status-done {
+        border-left-color: #10b981;
+        opacity: 0.9;
+    }
+    .order-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1.2fr 1.1fr;
+        gap: 16px;
+        margin-top: 12px;
+    }
+    @media (max-width: 960px) {
+        .order-grid { grid-template-columns: 1fr; }
+    }
+    .info-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 12px;
+        font-size: 13px;
+    }
+    .copy-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        gap: 8px;
+    }
+    .copy-row:last-child { border-bottom: none; }
+    .copy-btn {
+        background: #e2e8f0;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .copy-btn:hover { background: #cbd5e1; }
+    .pkg-pill {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #f59e0b;
+        padding: 8px 10px;
+        border-radius: 4px;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12.5px;
+    }
+    .gabaryt-badge {
+        background: #111827;
+        color: #ffc400;
+        font-weight: 900;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+    }
+    .config-panel {
+        display: none;
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        padding: 18px;
+        margin-bottom: 18px;
+    }
+    .config-panel.open { display: block; }
+    .cfg-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+    }
+    .cfg-grid label {
+        display: block;
+        font-size: 11.5px;
+        color: #94a3b8;
+        margin-bottom: 4px;
+        font-weight: bold;
+    }
+    .cfg-grid input, .cfg-grid select {
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: 4px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #fff;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+</style>
+
+<div class="inpost-header-bar">
+    <div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+            <span class="inpost-badge-yellow">InPost 24/7</span>
+            <h2 style="margin:0; font-size:20px; color:#fff;">Centrum Zleceń i Etykiet Wysyłkowych RUSTEC</h2>
+        </div>
+        <div style="font-size:12.5px; color:#cbd5e1;">
+            Automatyczne przeliczanie kanistrów 5L/20L i butelek 1L na kartony InPost (Gabaryt A / B / C) • Obsługa <strong>rustec.pl</strong> oraz <strong>mieszalniaplock.pl</strong>
+        </div>
+    </div>
+
+    <div class="inpost-actions-top">
+        <a href="{{ url_for('inpost_export_csv_all') }}" class="btn-inpost btn-inpost-yellow" title="Pobierz gotowy plik CSV ze wszystkimi oczekującymi przesyłkami do wgrania w Managerze Paczek InPost">
+            📥 Pobierz Zbiorczy CSV do InPost
+        </a>
+        <form action="{{ url_for('sync_woocommerce') }}" method="POST" style="margin:0;">
+            <button type="submit" class="btn-inpost btn-inpost-blue">🔄 Pobierz Zamówienia ze Sklepów</button>
+        </form>
+        <form action="{{ url_for('sync_mail') }}" method="POST" style="margin:0;">
+            <button type="submit" class="btn-inpost" style="background:#0284c7; color:#fff; border-color:#0369a1;" title="Pobierz zamówienia ze skrzynki kontakt@rustec.pl (Zenbox)">📨 Pobierz z E-mail (Zenbox)</button>
+        </form>
+        <a href="{{ url_for('nowe_zlecenie_wydania') }}" class="btn-inpost btn-inpost-green">
+            ➕ Nowe Zlecenie Wysyłki
+        </a>
+        <button type="button" class="btn-inpost btn-inpost-dark" onclick="document.getElementById('inpostCfgBox').classList.toggle('open')">
+            ⚙️ Format Etykiet Magazynowych ({{ inpost_cfg.label_format }})
+        </button>
+        <a href="https://manager.paczkomaty.pl/auth/login" target="_blank" rel="noopener" class="btn-inpost btn-inpost-orange">
+            📦 Manager Paczek InPost ↗
+        </a>
+    </div>
+</div>
+
+<!-- ROZWIJANY PANEL KONFIGURACJI API INPOST SHIPX I FORMATU ETYKIET -->
+<div id="inpostCfgBox" class="config-panel">
+    <h3 style="margin-top:0; color:#ffc400; font-size:16px; border-bottom:1px solid #334155; padding-bottom:8px;">
+        ⚙️ Format Druku Etykiet Magazynowych i Dane Nadawcy
+    </h3>
+    <p style="font-size:12.5px; color:#cbd5e1; margin-bottom:14px;">
+        Nadawanie odbywa się bezpiecznie przez oficjalny <strong>Manager Paczek InPost</strong> (poprzez plik CSV lub ręczne kopiowanie 1-klikiem), bez ryzyka niechcianych opłat za podjazd kuriera. Poniżej konfigurujesz format etykiet magazynowych RUSTEC oraz dane firmy do plików CSV.
+    </p>
+    <form action="{{ url_for('inpost_ustawienia') }}" method="POST">
+        <div class="cfg-grid">
+            <div>
+                <label>Format druku etykiet magazynowych WMS</label>
+                <select name="label_format">
+                    <option value="A4" {% if inpost_cfg.label_format == 'A4' %}selected{% endif %}>📄 A4 (Zwykła drukarka biurowa)</option>
+                    <option value="A6" {% if inpost_cfg.label_format == 'A6' %}selected{% endif %}>🏷️ A6 - 100x150 mm (Drukarka etykiet termiczna)</option>
+                </select>
+            </div>
+            <div>
+                <label>Nazwa nadawcy na etykiecie / w CSV</label>
+                <input type="text" name="sender_company" value="{{ inpost_cfg.sender_company }}">
+            </div>
+            <div>
+                <label>Telefon nadawcy (9 cyfr)</label>
+                <input type="text" name="sender_phone" value="{{ inpost_cfg.sender_phone }}">
+            </div>
+            <div>
+                <label>E-mail nadawcy</label>
+                <input type="email" name="sender_email" value="{{ inpost_cfg.sender_email }}">
+            </div>
+            <div>
+                <label>Ulica i nr nadawcy</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" name="sender_street" value="{{ inpost_cfg.sender_street }}" style="flex:2;">
+                    <input type="text" name="sender_building" value="{{ inpost_cfg.sender_building }}" style="flex:1;">
+                </div>
+            </div>
+            <div>
+                <label>Kod pocztowy i Miasto nadawcy</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" name="sender_post_code" value="{{ inpost_cfg.sender_post_code }}" style="width:90px;">
+                    <input type="text" name="sender_city" value="{{ inpost_cfg.sender_city }}">
+                </div>
+            </div>
+        </div>
+        <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn-inpost btn-inpost-dark" onclick="document.getElementById('inpostCfgBox').classList.remove('open')">Zamknij</button>
+            <button type="submit" class="btn-inpost btn-inpost-green">💾 Zapisz Ustawienia</button>
+        </div>
+    </form>
+</div>
+
+<!-- FILTRY STATUSÓW -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+    <div style="display:flex; gap:8px;">
+        <a href="{{ url_for('inpost_panel', status='active') }}" class="btn-inpost {% if status_filter == 'active' %}btn-inpost-blue{% else %}btn-inpost-dark{% endif %}">
+            📋 Do przygotowania i wysyłki
+        </a>
+        <a href="{{ url_for('inpost_panel', status='sent') }}" class="btn-inpost {% if status_filter == 'sent' %}btn-inpost-blue{% else %}btn-inpost-dark{% endif %}">
+            ✅ Zrealizowane / Wydane
+        </a>
+        <a href="{{ url_for('inpost_panel', status='cancelled') }}" class="btn-inpost {% if status_filter == 'cancelled' %}btn-inpost-red{% else %}btn-inpost-dark{% endif %}">
+            🗑️ Anulowane / Boty
+        </a>
+        <a href="{{ url_for('inpost_panel', status='all') }}" class="btn-inpost {% if status_filter == 'all' %}btn-inpost-blue{% else %}btn-inpost-dark{% endif %}">
+            📂 Wszystkie
+        </a>
+    </div>
+    <div style="font-size:12px; color:#64748b; background:#f1f5f9; padding:6px 12px; border-radius:4px; border:1px solid #cbd5e1;">
+        💡 <strong>Jak nadać bez API?</strong> Pobierz plik CSV i w <em>manager.paczkomaty.pl</em> wybierz <strong>Wyślij przesyłki &rarr; Importuj z pliku CSV</strong> (lub użyj przycisków „Kopiuj” przy zamówieniu).
+    </div>
+</div>
+
+<!-- LISTA ZAMÓWIEŃ -->
+{% if orders %}
+    {% for order in orders %}
+    {% set pkgs = order.calculated_packages %}
+    {% set shipments = order.parsed_inpost_shipments %}
+    <div class="order-card {% if highlight_id == order.id %}highlighted{% endif %} {% if order.status == 'Wydane' %}status-done{% endif %}" id="order-{{ order.id }}">
+        <!-- Nagłówek zamówienia -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="background:#0f172a; color:#fff; font-weight:800; padding:4px 10px; border-radius:4px; font-size:14px;">
+                    {{ order.order_ref or ('Zlecenie #' ~ order.id) }}
+                </span>
+                <span style="font-size:16px; font-weight:bold; color:#0f172a;">
+                    {{ order.recipient_name or order.client_name }}
+                </span>
+                {% if 'Próbka' in order.source or 'PROBKA' in order.order_ref %}
+                <span style="background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe; font-weight:800; font-size:11px; padding:3px 8px; border-radius:4px;">
+                    🎁 DARMOWA PRÓBKA B2B
+                </span>
+                {% else %}
+                <span style="background:#e0f2fe; color:#0369a1; font-weight:bold; font-size:11px; padding:3px 8px; border-radius:4px;">
+                    Źródło: {{ order.source or 'WMS' }}
+                </span>
+                {% endif %}
+                <span style="font-size:12px; color:#64748b;">📅 Otrzymano maila: <strong style="color:#0f172a;">{{ order.created_at }}</strong></span>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px;">
+                {% if (order.cod_amount or 0) > 0 %}
+                <span style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; font-weight:800; font-size:12px; padding:3px 8px; border-radius:4px;">
+                    💵 POBRANIE (COD): {{ "%.2f"|format(order.cod_amount) }} zł
+                </span>
+                {% endif %}
+                <span style="background:#f1f5f9; color:#334155; font-weight:bold; font-size:12px; padding:4px 10px; border-radius:4px; border:1px solid #cbd5e1;">
+                    Status InPost: <strong>{{ order.inpost_status or 'Do nadania' }}</strong>
+                </span>
+                <span style="background:{% if order.status == 'Wydane' %}#dcfce7; color:#166534;{% elif order.status == 'Anulowane' %}#fee2e2; color:#991b1b;{% else %}#fef3c7; color:#92400e;{% endif %} font-weight:bold; font-size:12px; padding:4px 10px; border-radius:4px;">
+                    Magazyn: {{ order.status }}
+                </span>
+                {% if order.status != 'Anulowane' %}
+                <form action="{{ url_for('inpost_usun_zlecenie', order_id=order.id) }}" method="POST" style="margin:0; display:inline;" onsubmit="return confirm('Czy na pewno chcesz usunąć to zlecenie (niechciane / bot / spam)?');">
+                    <input type="hidden" name="action" value="cancel">
+                    <button type="submit" class="btn-inpost btn-inpost-outline-red" style="font-size:11.5px; padding:3px 8px; border-radius:4px;" title="Usuń zlecenie (niechciane zapytanie lub bot)">
+                        🗑️ Usuń
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3 Kolumny: 1. Dane Odbiorcy InPost (Kopiuj 1-klik) | 2. Zamówiony Płyn i Kalkulacja Paczek A/B/C | 3. Akcje Nadawcze i Druk -->
+        <div class="order-grid">
+            <!-- KOLUMNA 1: DANE DO INPOST -->
+            <div class="info-box">
+                <div style="font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <span>👤 Dane Odbiorcy (InPost):</span>
+                    <button type="button" class="copy-btn" onclick="document.getElementById('edit-box-{{ order.id }}').style.display = (document.getElementById('edit-box-{{ order.id }}').style.display === 'block' ? 'none' : 'block')">
+                        ✏️ Edytuj dane
+                    </button>
+                </div>
+
+                <div class="copy-row">
+                    <span>Sposób dostawy:</span>
+                    {% if order.shipping_method == 'paczkomat' %}
+                        <strong style="color:#d97706;">📦 Paczkomat InPost 24/7</strong>
+                    {% elif order.shipping_method == 'odbior' %}
+                        <strong style="color:#10b981;">🏬 Odbiór osobisty (Płock)</strong>
+                    {% else %}
+                        <strong style="color:#2563eb;">🚚 Kurier InPost (Dom/Warsztat)</strong>
+                    {% endif %}
+                </div>
+
+                {% if order.shipping_method == 'paczkomat' %}
+                <div class="copy-row" style="background:#fffbeb; padding:5px 6px; border-radius:4px;">
+                    <span>Paczkomat: <strong style="font-size:15px; color:#b45309;">{{ order.clean_paczkomat_code or 'BRAK (uzupełnij)' }}</strong></span>
+                    {% if order.clean_paczkomat_code %}
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.clean_paczkomat_code }}', this)">📋 Kopiuj kod</button>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="copy-row">
+                    <span>Adres: <strong>{{ order.address or '-' }}, {{ order.postal_code or '' }} {{ order.city or '' }}</strong></span>
+                    {% if order.address %}
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.address }}, {{ order.postal_code }} {{ order.city }}', this)">📋 Kopiuj adres</button>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <div class="copy-row">
+                    <span>Telefon (9 cyfr): <strong style="color:#0f172a;">{{ order.clean_phone or 'Brak' }}</strong></span>
+                    {% if order.clean_phone %}
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.clean_phone }}', this)">📋 Kopiuj tel.</button>
+                    {% endif %}
+                </div>
+
+                <div class="copy-row">
+                    <span>E-mail: <strong>{{ order.email or 'Brak' }}</strong></span>
+                    {% if order.email %}
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.email }}', this)">📋 Kopiuj e-mail</button>
+                    {% endif %}
+                </div>
+
+                <div class="copy-row">
+                    <span>Odbiorca: <strong>{{ order.recipient_name or order.client_name }}</strong></span>
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.recipient_name or order.client_name }}', this)">📋 Kopiuj nazwę</button>
+                </div>
+
+                {% if order.nip %}
+                <div class="copy-row">
+                    <span>Faktura NIP: <strong>{{ order.nip }}</strong> ({{ order.company_name }})</span>
+                    <button type="button" class="copy-btn" onclick="copyText('{{ order.nip }}', this)">📋 NIP</button>
+                </div>
+                {% endif %}
+
+                {% if order.notes %}
+                <div style="margin-top:8px; font-size:11.5px; color:#b45309; background:#fffbeb; padding:5px 8px; border-radius:4px; border:1px solid #fef3c7;">
+                    ℹ️ <strong>Notatka / E-mail:</strong> {{ order.notes }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- KOLUMNA 2: ZAWARTOŚĆ I WYLICZONE PACZKI INPOST (A/B/C) -->
+            <div class="info-box">
+                <div style="font-weight:800; color:#0f172a; margin-bottom:8px;">
+                    🛢️ Zamówiony Płyn RUSTEC &rarr; Plan Kartonów ({{ pkgs|length }} szt.):
+                </div>
+                <div style="margin-bottom:8px; font-size:12.5px; color:#334155;">
+                    <strong>Zamówione pozycje:</strong>
+                    {% for it in order.parsed_items %}
+                        <span style="display:inline-block; background:#e2e8f0; padding:2px 7px; border-radius:4px; margin:2px; font-weight:bold;">
+                            {{ it.qty }}x {{ it.name }}
+                        </span>
+                    {% endfor %}
+                </div>
+
+                {% for p in pkgs %}
+                <div class="pkg-pill">
+                    <div>
+                        <strong>Paczka #{{ p.num }}:</strong> {{ p.content }}
+                        <div style="font-size:11px; color:#64748b;">Szacowana waga: ~{{ p.weight_kg }} kg</div>
+                    </div>
+                    <span class="gabaryt-badge">{{ p.size_label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- KOLUMNA 3: AKCJE NADANIA W MANAGERZE PACZEK I DRUK -->
+            <div class="info-box" style="display:flex; flex-direction:column; gap:8px; justify-content:space-between;">
+                <div>
+                    <div style="font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                        <span>🚀 Nadanie w Managerze Paczek:</span>
+                        {% if shipments and shipments[0].tracking_number %}
+                        <span style="font-size:11px; background:#dcfce7; color:#166534; padding:2px 7px; border-radius:4px; font-weight:bold;">
+                            ✓ Nadana
+                        </span>
+                        {% else %}
+                        <span style="font-size:11px; background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:4px; font-weight:bold;">
+                            Do nadania
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- 1. GŁÓWNA AKCJA: POBIERZ PLIK CSV DO MANAGERA PACZEK -->
+                    <a href="{{ url_for('inpost_export_csv_single', order_id=order.id) }}" class="btn-inpost btn-inpost-yellow" style="width:100%; justify-content:center; box-sizing:border-box; margin-bottom:6px; font-size:13px; padding:10px 14px;">
+                        📥 1. Pobierz plik CSV dla InPost ({{ pkgs|length }} paczki)
+                    </a>
+
+                    <!-- 2. OTWÓRZ IMPORT W MANAGERZE PACZEK -->
+                    <a href="https://manager.paczkomaty.pl/auth/login" target="_blank" rel="noopener" class="btn-inpost btn-inpost-orange" style="width:100%; justify-content:center; box-sizing:border-box; margin-bottom:10px; font-size:12px; padding:8px 12px;" title="Otwórz oficjalny Manager Paczek InPost">
+                        📦 2. Otwórz Manager Paczek InPost ↗
+                    </a>
+
+                    <!-- 3. ZAPISYWANIE NUMERU NADANIA Z MANAGERA PACZEK -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:10px; margin-bottom:8px;">
+                        {% if shipments and shipments[0].tracking_number %}
+                            <div style="font-size:11.5px; color:#166534; margin-bottom:4px; font-weight:bold; display:flex; justify-content:space-between; align-items:center;">
+                                <span>✅ Numer nadania InPost:</span>
+                                <a href="https://inpost.pl/sledzenie-przesylek?number={{ shipments[0].tracking_number }}" target="_blank" style="color:#0284c7; font-size:11px; text-decoration:underline;">
+                                    Śledź paczkę ↗
+                                </a>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:6px 8px; border-radius:4px; font-size:12px;">
+                                <strong style="font-family:monospace; color:#0f172a;">{{ shipments[0].tracking_number }}</strong>
+                                <button type="button" class="copy-btn" onclick="copyText('{{ shipments[0].tracking_number }}', this)">📋 Kopiuj</button>
+                            </div>
+                            <form action="{{ url_for('inpost_anuluj_lokalnie', order_id=order.id) }}" method="POST" style="margin-top:6px; text-align:right;">
+                                <button type="submit" class="copy-btn" style="color:#dc2626; font-size:11px;" onclick="return confirm('Czy usunąć ten numer nadania ze zlecenia?');">
+                                    🗑️ Usuń nr nadania
+                                </button>
+                            </form>
+                        {% else %}
+                            <form action="{{ url_for('inpost_zapisz_tracking', order_id=order.id) }}" method="POST">
+                                <label style="display:block; font-size:11.5px; font-weight:bold; color:#334155; margin-bottom:4px;">
+                                    ✏️ Wklej nr nadania z Managera Paczek:
+                                </label>
+                                <div style="display:flex; gap:6px;">
+                                    <input type="text" name="tracking_number" placeholder="np. 620999..." required style="flex:1; padding:5px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:4px;">
+                                    <button type="submit" class="btn-inpost btn-inpost-green" style="padding:5px 10px; font-size:11.5px; white-space:nowrap;">
+                                        💾 Zapisz
+                                    </button>
+                                </div>
+                            </form>
+                        {% endif %}
+                    </div>
+
+                    <!-- 4. Druk Własnej Etykiety / Karty Magazynowej RUSTEC -->
+                    <div style="display:flex; gap:6px;">
+                        <a href="{{ url_for('etykieta_wysylkowa', order_id=order.id, format='A4') }}" target="_blank" class="btn-inpost btn-inpost-dark" style="flex:1; justify-content:center; font-size:11.5px;">
+                            🖨️ Karta / Etykieta WMS (A4)
+                        </a>
+                        <a href="{{ url_for('etykieta_wysylkowa', order_id=order.id, format='A6') }}" target="_blank" class="btn-inpost btn-inpost-dark" style="flex:1; justify-content:center; font-size:11.5px;">
+                            🏷️ Etykieta (A6 100x150)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 5. Wydanie z magazynu -->
+                {% if order.status != 'Wydane' and order.status != 'Anulowane' %}
+                <form action="{{ url_for('realizuj_wydanie', order_id=order.id) }}" method="POST" style="margin-top:6px; border-top:1px solid #cbd5e1; padding-top:8px;">
+                    <button type="submit" class="btn-inpost btn-inpost-green" style="width:100%; justify-content:center;">
+                        ✅ Oznacz jako Spakowane i Wydaj z Magazynu
+                    </button>
+                </form>
+                {% endif %}
+
+                <!-- 6. Usuwanie lub Przywracanie zlecenia -->
+                {% if order.status != 'Anulowane' %}
+                <form action="{{ url_for('inpost_usun_zlecenie', order_id=order.id) }}" method="POST" style="margin-top:6px;" onsubmit="return confirm('Czy na pewno chcesz usunąć to zlecenie (niechciane / bot / spam)?');">
+                    <input type="hidden" name="action" value="cancel">
+                    <button type="submit" class="btn-inpost btn-inpost-outline-red" style="width:100%; justify-content:center; box-sizing:border-box; font-size:12px; padding:7px 10px;">
+                        🗑️ Usuń Zlecenie (Bot / Spam)
+                    </button>
+                </form>
+                {% else %}
+                <div style="background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:10px; margin-top:8px;">
+                    <div style="font-size:12px; color:#991b1b; font-weight:bold; margin-bottom:6px;">⚠️ Zlecenie anulowane / usunięte</div>
+                    <div style="display:flex; gap:6px;">
+                        <form action="{{ url_for('inpost_usun_zlecenie', order_id=order.id) }}" method="POST" style="flex:1;">
+                            <input type="hidden" name="action" value="restore">
+                            <button type="submit" class="btn-inpost btn-inpost-green" style="width:100%; justify-content:center; font-size:11.5px; padding:6px 8px;">
+                                🔄 Przywróć
+                            </button>
+                        </form>
+                        <form action="{{ url_for('inpost_usun_zlecenie', order_id=order.id) }}" method="POST" style="flex:1;" onsubmit="return confirm('Czy na pewno chcesz TRWALE usunąć to zlecenie z bazy danych?');">
+                            <input type="hidden" name="action" value="delete_permanent">
+                            <button type="submit" class="btn-inpost btn-inpost-red" style="width:100%; justify-content:center; font-size:11.5px; padding:6px 8px;">
+                                ❌ Trwale usuń
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- UKRYTY FORMULARZ SZYBKIEJ EDYCJI DANYCH ADRESOWYCH / PACZKOMATU / ILOŚCI -->
+        <div id="edit-box-{{ order.id }}" style="display:none; margin-top:12px; padding-top:12px; border-top:2px dashed #cbd5e1; background:#f1f5f9; padding:12px; border-radius:6px;">
+            <form action="{{ url_for('inpost_edytuj_zlecenie', order_id=order.id) }}" method="POST">
+                <div style="font-weight:bold; margin-bottom:8px; color:#0f172a; font-size:13px;">✏️ Edycja danych przesyłki i punktów #{{ order.id }}:</div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; font-size:12px;">
+                    <!-- NADAWCA -->
+                    <div style="grid-column: 1 / -1; background:#e2e8f0; padding:6px 10px; border-radius:4px; font-weight:bold; color:#0f172a;">
+                        📤 USTAWIENIA NADAWCY (PUNKT I SPOSÓB NADANIA):
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Sposób nadania</label>
+                        <select name="sender_sending_method" style="width:100%; padding:5px;">
+                            <option value="parcel_locker" {% if (order.sender_sending_method or inpost_cfg.sending_method) == 'parcel_locker' %}selected{% endif %}>📦 W dowolnym Paczkomacie w Polsce</option>
+                            <option value="dispatch_order" {% if (order.sender_sending_method or inpost_cfg.sending_method) == 'dispatch_order' %}selected{% endif %}>🚚 Podjazd Kuriera InPost (ul. Kostrogaj 5)</option>
+                            <option value="pop" {% if (order.sender_sending_method or inpost_cfg.sending_method) == 'pop' %}selected{% endif %}>🏪 Nadanie w Punkcie PaczkoPunkt (POP)</option>
+                        </select>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Paczkomat nadawczy (Opcjonalny)</label>
+                        <input type="text" name="sender_dropoff_machine" value="{{ order.sender_dropoff_machine or '' }}" placeholder="Zostaw puste = DOWOLNY Paczkomat w Polsce" style="width:100%; padding:5px;">
+                        <span style="font-size:10.5px; color:#64748b; display:block; margin-top:2px;">💡 <strong>Zostaw puste:</strong> etykieta i kod kreskowy upoważniają do nadania w <strong>każdym Paczkomacie w Polsce</strong>! Wpisz kod tylko jeśli rezerwujesz konkretną maszynę.</span>
+                    </div>
+
+                    <!-- ODBIORCA -->
+                    <div style="grid-column: 1 / -1; background:#e2e8f0; padding:6px 10px; border-radius:4px; font-weight:bold; color:#0f172a; margin-top:4px;">
+                        📥 USTAWIENIA ODBIORCY (PUNKT I SPOSÓB DORĘCZENIA):
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Odbiorca (Imię i Nazwisko / Firma)</label>
+                        <input type="text" name="recipient_name" value="{{ order.recipient_name or order.client_name }}" style="width:100%; padding:5px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Telefon (9 cyfr do InPost App)</label>
+                        <input type="text" name="phone" value="{{ order.clean_phone or order.phone }}" style="width:100%; padding:5px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">E-mail klienta</label>
+                        <input type="email" name="email" value="{{ order.email }}" style="width:100%; padding:5px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Metoda dostawy</label>
+                        <select name="shipping_method" style="width:100%; padding:5px;">
+                            <option value="paczkomat" {% if order.shipping_method == 'paczkomat' %}selected{% endif %}>Paczkomat InPost 24/7</option>
+                            <option value="kurier_inpost" {% if order.shipping_method == 'kurier_inpost' %}selected{% endif %}>Kurier InPost (Dom/Warsztat)</option>
+                            <option value="odbior" {% if order.shipping_method == 'odbior' %}selected{% endif %}>Odbiór osobisty w Płocku</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Kod Paczkomatu (np. PLO01M)</label>
+                        <input type="text" name="paczkomat_code" value="{{ order.clean_paczkomat_code }}" style="width:100%; padding:5px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Ulica i nr (dla Kuriera)</label>
+                        <input type="text" name="address" value="{{ order.address }}" style="width:100%; padding:5px;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Kod pocztowy i Miasto</label>
+                        <div style="display:flex; gap:4px;">
+                            <input type="text" name="postal_code" value="{{ order.postal_code }}" placeholder="09-400" style="width:75px; padding:5px;">
+                            <input type="text" name="city" value="{{ order.city }}" placeholder="Miasto" style="flex:1; padding:5px;">
+                        </div>
+                    </div>
+                    <div>
+                        <label style="display:block; font-weight:bold; margin-bottom:2px;">Kwota pobrania COD (zł)</label>
+                        <input type="number" step="0.01" name="cod_amount" value="{{ order.cod_amount or 0 }}" style="width:100%; padding:5px;">
+                    </div>
+                </div>
+                <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="copy-btn" onclick="document.getElementById('edit-box-{{ order.id }}').style.display='none'">Anuluj</button>
+                    <button type="submit" class="btn-inpost btn-inpost-green" style="padding:5px 14px;">💾 Zapisz zmiany</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:40px; text-align:center; color:#64748b;">
+        <div style="font-size:36px; margin-bottom:10px;">📦</div>
+        <h3 style="margin:0 0 6px; color:#0f172a;">Brak oczekujących przesyłek w tym widoku</h3>
+        <p style="margin:0 0 16px; font-size:13px;">Zamówienia ze strony <strong>rustec.pl</strong> oraz <strong>mieszalniaplock.pl</strong> pojawią się tutaj automatycznie.</p>
+        <a href="{{ url_for('nowe_zlecenie_wydania') }}" class="btn-inpost btn-inpost-green">➕ Dodaj Zlecenie Wysyłki Ręcznie</a>
+    </div>
+{% endif %}
+
+<script>
+function copyText(txt, btnEl) {
+    navigator.clipboard.writeText(txt).then(function() {
+        const old = btnEl.innerHTML;
+        btnEl.innerHTML = '✓ Skopiowano!';
+        btnEl.style.background = '#10b981';
+        btnEl.style.color = '#fff';
+        setTimeout(function() {
+            btnEl.innerHTML = old;
+            btnEl.style.background = '';
+            btnEl.style.color = '';
+        }, 1500);
+    });
+}
+</script>
+{% endblock %}

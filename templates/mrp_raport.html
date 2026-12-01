@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 20px auto; padding: 30px;">
+    <h2>Raport Zapotrzebowania (MRP)</h2>
+    <p>Zaplanowano zlecenie na produkcję <strong>{{ target_qty }} L</strong> RUSTEC.</p>
+    <p style="color: #0056b3;"><em>Zlecenie zostało przekazane na pulpit pracownika produkcji.</em></p>
+    
+    <hr>
+    
+    <h3 style="margin-top: 20px;">Zalecana Lista Zakupowa</h3>
+    
+    {% if shopping_list %}
+        <p style="color: #ff5e00; font-weight: bold;">Zidentyfikowano braki na magazynie. Poniżej lista sugerowanych zamówień zgodna z optymalnymi wielkościami opakowań:</p>
+        <table class="data-table" style="margin-top: 15px;">
+            <thead>
+                <tr>
+                    <th>Surowiec</th>
+                    <th>Brakuje (kg)</th>
+                    <th>Wielkość Opakowania</th>
+                    <th>Zamów Opakowań</th>
+                    <th>Zamówisz (kg / L)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in shopping_list %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td style="color: red;">{{ "%.2f"|format(item.missing_kg) }}</td>
+                    <td>{{ item.package_size_kg }} kg/L</td>
+                    <td><strong style="font-size: 1.2em;">{{ item.packages }} szt.</strong></td>
+                    <td style="color: green; font-weight: bold;">{{ "%.2f"|format(item.buy_kg) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div style="background: #e8f5e9; padding: 20px; text-align: center; border-radius: 5px;">
+            <h4 style="color: #2e7d32; margin: 0;">Magazyn jest w pełni zatowarowany!</h4>
+            <p style="margin-top: 10px;">Posiadasz wystarczającą ilość wszystkich surowców do realizacji tego zlecenia.</p>
+        </div>
+    {% endif %}
+    
+    <div style="margin-top: 30px; text-align: center;">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="padding: 10px 20px;">Powrót do Pulpitu</a>
+    </div>
+</div>
+{% endblock %}

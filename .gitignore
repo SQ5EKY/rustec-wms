@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.db
+*.db-shm
+*.db-wal
+instance/
+static/Etykieta_*.pdf
+.flask_secret_key
+.ewa_sync_secret
+.venv/
+venv/
+.env

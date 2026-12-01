@@ -1,0 +1,1721 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .mes-step-tabs {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .mes-tab-btn {
+        flex: 1;
+        padding: 16px;
+        font-size: 18px;
+        font-weight: bold;
+        border-radius: 8px;
+        border: 2px solid #444;
+        background: #222;
+        color: #aaa;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.25s;
+    }
+    .mes-tab-btn.active {
+        background: #e65100;
+        color: #fff;
+        border-color: #ff9800;
+        box-shadow: 0 0 15px rgba(230, 81, 0, 0.45);
+    }
+    .mes-tab-btn.active-blue {
+        background: #0277bd;
+        color: #fff;
+        border-color: #29b6f6;
+        box-shadow: 0 0 15px rgba(2, 119, 189, 0.45);
+    }
+    .pkg-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+    .pkg-card {
+        background: #1a222c;
+        border: 2px solid #2d3748;
+        border-radius: 10px;
+        padding: 16px;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: all 0.2s;
+    }
+    .pkg-card.selected {
+        border-color: #00e676;
+        box-shadow: 0 0 14px rgba(0, 230, 118, 0.3);
+        background: #162a22;
+    }
+    .telemetry-panel {
+        background: #0f172a;
+        border: 2px solid #1e293b;
+        border-radius: 12px;
+        padding: 20px;
+        color: #f8fafc;
+        margin-top: 20px;
+    }
+    .readout-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        margin: 15px 0;
+    }
+    .readout-box {
+        background: #1e293b;
+        border-radius: 8px;
+        padding: 14px;
+        text-align: center;
+        border-left: 4px solid #38bdf8;
+    }
+    .readout-val {
+        font-size: 28px;
+        font-weight: 800;
+        font-family: monospace;
+        color: #38bdf8;
+    }
+    .progress-bar-outer {
+        width: 100%;
+        height: 28px;
+        background: #1e293b;
+        border-radius: 14px;
+        overflow: hidden;
+        margin: 12px 0;
+        border: 1px solid #334155;
+    }
+    .progress-bar-inner {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #0284c7, #00e676);
+        transition: width 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 13px;
+        color: #000;
+    }
+</style>
+
+<div class="card" style="border-top: 4px solid #e65100; max-width: 1100px; margin: 0 auto;">
+
+    <!-- PEŁNOEKRANOWY ALARM ZAKOŃCZENIA MIESZANIA (DO WYŁĄCZENIA PRZEZ UŻYTKOWNIKA) -->
+    <div id="activeAlarmOverlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(5px); z-index: 9999999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: #ffffff; border-radius: 16px; max-width: 560px; width: 100%; padding: 32px 24px; text-align: center; border: 4px solid #dc2626; box-shadow: 0 0 50px rgba(220, 38, 38, 0.65); animation: alarmModalPulse 1.2s infinite alternate;">
+            <div style="font-size: 58px; margin-bottom: 12px; animation: alarmBellRing 0.8s infinite;">🚨</div>
+            
+            <h2 id="alarmStepTitle" style="color: #b91c1c; font-size: 24px; font-weight: 900; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">
+                CZAS MIESZANIA MINĄŁ!
+            </h2>
+            
+            <div id="alarmStepMsg" style="font-size: 15px; color: #334155; margin-bottom: 22px; line-height: 1.5; font-weight: 700;">
+                Czas mieszania surowca dobiegł końca. Wyłącz alarm, aby potwierdzić krok i przejść do kolejnego składnika.
+            </div>
+
+            <div style="background: #fef2f2; border: 2px dashed #fca5a5; border-radius: 8px; padding: 12px; margin-bottom: 24px; font-size: 13px; color: #991b1b; line-height: 1.4;">
+                💡 <strong>Działanie technologiczne:</strong> Zwolnij obroty mieszadła (lub zatrzymaj) przed wsypaniem/wlaniem kolejnego surowca.
+            </div>
+
+            <button type="button" onclick="dismissAlarm()" style="width: 100%; background: linear-gradient(135deg, #dc2626, #991b1b); color: #ffffff; border: none; font-size: 20px; font-weight: 900; padding: 18px 20px; border-radius: 10px; cursor: pointer; box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5); text-transform: uppercase; letter-spacing: 0.5px;">
+                🛑 WYŁĄCZ ALARM (KROK WYKONANY)
+            </button>
+        </div>
+    </div>
+
+    <style>
+    @keyframes alarmModalPulse {
+        0% { transform: scale(0.98); box-shadow: 0 0 25px rgba(220, 38, 38, 0.5); }
+        100% { transform: scale(1.02); box-shadow: 0 0 60px rgba(220, 38, 38, 0.95); }
+    }
+    @keyframes alarmBellRing {
+        0% { transform: rotate(-16deg); }
+        50% { transform: rotate(16deg); }
+        100% { transform: rotate(-16deg); }
+    }
+    @keyframes alarmBtnBlink {
+        0% { background: #dc2626; box-shadow: 0 0 10px #dc2626; }
+        50% { background: #991b1b; box-shadow: 0 0 25px #ef4444; }
+        100% { background: #dc2626; box-shadow: 0 0 10px #dc2626; }
+    }
+    </style>
+    <h2 style="color: #e65100; text-align: center; font-size: 26px; margin-bottom: 6px;">
+        ⚙️ Terminal Produkcyjny MES — Szarża & Automatyczny Rozlew RUSTEC™
+    </h2>
+    <div style="text-align: center; margin-bottom: 18px;">
+        <span style="font-size: 19px; font-weight: bold;">Wielkość Szarży: <span id="batchLitersHeader">{{ target_qty }}</span> Litrów (<span id="batchMassHeader">{{ (target_qty * 1.10)|round(1) }}</span> kg)</span>
+        {% if order_id %}
+        <br><span style="color: #888;">Zlecenie Produkcyjne ID: #{{ order_id }}</span>
+        {% endif %}
+    </div>
+
+    <!-- Przełącznik Etapów: ETAP 1 (Mieszanie) -> ETAP 2 (Nalewanie Zaworem PA12-CF15) -->
+    <div class="mes-step-tabs">
+        <div id="tabStep1" class="mes-tab-btn active" onclick="switchStage(1)">
+            🧪 ETAP 1: Skrypt Mieszania Szarży (Kroki 1–8 + Odpowietrzanie)
+        </div>
+        <div id="tabStep2" class="mes-tab-btn" onclick="switchStage(2)">
+            💧 ETAP 2: Panel Automatycznego Nalewania (400ml / 1L / 5L / 20L)
+        </div>
+    </div>
+
+    <form action="{{ url_for('zapisz_terminal') }}" method="POST" id="terminalForm" onsubmit="clearTerminalStorageOnFinalSave()">
+        <input type="hidden" name="target_qty" value="{{ target_qty }}">
+        <input type="hidden" name="order_id" value="{{ order_id }}">
+
+        <!-- Ukryte pola przechowujące liczbę rozlanych opakowań w Etapie 2 -->
+        <input type="hidden" name="bottled_50ml" id="bottled_50ml" value="0">
+        <input type="hidden" name="bottled_400ml" id="bottled_400ml" value="0">
+        <input type="hidden" name="bottled_1l" id="bottled_1l" value="0">
+        <input type="hidden" name="bottled_5l" id="bottled_5l" value="0">
+        <input type="hidden" name="bottled_20l" id="bottled_20l" value="0">
+
+        <!-- ================================================================ -->
+        <!-- ETAP 1: SKRYPT MIESZANIA SZARŻY                                  -->
+        <!-- ================================================================ -->
+        <div id="stage1Container">
+            <!-- BANER OCHRONY DANYCH I CZASU MIESZANIA -->
+            <div style="background: #f0fdf4; border: 1px solid #86efac; border-left: 5px solid #16a34a; padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; color: #166534; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px;">
+                <div>
+                    <strong>🛡️ Aktywna Ochrona Danych i Czasu:</strong> Czas mieszania liczony jest wg zegara rzeczywistego (działa w tle przy wygaszonym ekranie telefonu). Wszystkie odważenia i kroki są zapisywane natychmiast – wyłączenie ekranu ani odświeżenie strony nie powoduje utraty danych.
+                </div>
+                <div id="wakeLockStatus" style="font-size: 11px; font-weight: bold; background: #dcfce7; padding: 3px 8px; border-radius: 4px; border: 1px solid #bbf7d0;">
+                    📱 Blokada wygaszania: Aktywna
+                </div>
+            </div>
+
+            <!-- PANEL WAGI SARTORIUS PMA7501 NA ŻYWO (ODMIERZANIE SUROWCÓW) -->
+            <div style="background: #0f172a; border: 2px solid #38bdf8; border-radius: 8px; padding: 14px 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; color: #fff; box-shadow: 0 4px 12px rgba(56,189,248,0.15);">
+                <div>
+                    <span style="font-size: 13px; color: #94a3b8; font-weight: bold; text-transform: uppercase;">
+                        ⚖️ WAGA LABORATORYJNA SARTORIUS PMA7501-000 (ODMIERZANIE SKŁADNIKÓW):
+                    </span>
+                    <div style="font-size: 34px; font-weight: 800; font-family: monospace; color: #38bdf8; margin-top: 2px;" id="sartoriusMixingWeight">
+                        0.00 g
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" onclick="tareSartoriusFromMes()" style="background: #0284c7; color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">
+                        ⚖️ WYTARUJ SARTORIUS (0.00 g)
+                    </button>
+                </div>
+            </div>
+
+            <div id="sartoriusOverloadAlert" style="display: none; background: #dc2626; color: #ffffff; padding: 14px 20px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; border: 2px solid #fecaca; box-shadow: 0 4px 14px rgba(220,38,38,0.45);">
+                🚨 <strong style="font-size: 16px;">UWAGA! ZBLIŻENIE DO MAKSYMALNEGO UDŹWIGU WAGI SARTORIUS (&gt; 7200 g)!</strong><br>
+                Maksymalny limit nośności wagi Sartorius PMA7501-000 wynosi <strong>7500 g</strong>. Zalecamy odmierzanie w partiach do <strong>7000 g / 7 Litrów</strong>, co daje <strong>500 g bezpiecznego zapasu</strong> dla belki tensometrycznej. Zdejmij nadmiar z szalki!
+            </div>
+
+            <div style="background: #fff3e0; border-left: 5px solid #e65100; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; color: #333; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <strong>📋 Procedura Mieszania Schładzalnika R-1:</strong> Odważaj surowce na wadze Sartorius PMA7501 kolejno wg kroków 1–8. Pamiętaj o <strong>zwolnieniu mieszadła do 25–35 RPM przed dodaniem Płynnego Polimeru</strong>!
+                </div>
+                <button type="button" onclick="confirmAllMixingSteps()" style="background: #ff9800; color: #000; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                    ⚡ Szybkie Potwierdzenie Wszystkich Kroków (Tryb Testowy)
+                </button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                {% for mat in materials %}
+                <div id="card_{{ mat.index }}" style="border: 2px solid #ccc; border-radius: 8px; padding: 15px; background: #fafafa; display: flex; flex-direction: column; gap: 8px; transition: all 0.3s;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <div style="font-size: 18px; font-weight: bold; color: #222;">
+                            {{ mat.name }}
+                            <span style="display: inline-block; margin-left: 8px; padding: 3px 8px; font-size: 12px; border-radius: 4px; background: {% if 'MIN' in mat.rpm %}#d32f2f{% else %}#1976d2{% endif %}; color: #fff;">
+                                🔄 {{ mat.rpm }}
+                            </span>
+                            <span style="display: inline-block; margin-left: 4px; padding: 3px 8px; font-size: 12px; border-radius: 4px; background: #455a64; color: #fff;">
+                                ⏱️ {{ mat.timer_min }} min
+                            </span>
+                        </div>
+                        <div style="font-size: 20px; font-weight: bold; color: #e65100;">Wymagane: {{ mat.qty }}</div>
+                    </div>
+
+                    <div style="color: {% if mat.index == 6 %}#c62828; font-weight: bold;{% else %}#444;{% endif %} font-size: 14px;">
+                        {{ mat.inst }}
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <label style="font-weight: bold; font-size: 14px; color: #333;">Faktycznie naważono (g):</label>
+                            <input type="number" name="actual_g_{{ mat.index }}" id="input_{{ mat.index }}" value="{{ mat.grams_needed }}" style="padding: 8px; font-size: 16px; width: 130px; border: 2px solid #0277bd; border-radius: 4px; color: #000; background: #fff;" required>
+                            
+                            {% if 'Woda' in mat.name %}
+                            <button type="button" onclick="fillWaterVolume({{ mat.index }}, {{ mat.grams_needed }})" style="padding: 8px 14px; font-size: 13px; font-weight: bold; background: #00897b; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+                                💧 Wlano w Litrach (Pomiń Wagę: {{ (mat.grams_needed / 1000.0)|round(1) }} L)
+                            </button>
+                            {% else %}
+                            <button type="button" onclick="insertWeightFromSartorius({{ mat.index }})" style="padding: 8px 12px; font-size: 13px; font-weight: bold; background: #0284c7; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+                                📥 Wstaw z Wagi Sartorius
+                            </button>
+                            {% endif %}
+                            
+                            <span style="color: #555; font-size: 14px;">g ({{ (mat.grams_needed / 1000.0)|round(2) }} kg)</span>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button type="button" id="timer_btn_{{ mat.index }}" onclick="startStepTimer({{ mat.index }}, {{ mat.timer_min }})" style="padding: 10px 14px; font-size: 14px; font-weight: bold; background: #0288d1; color: #fff; border: none; border-radius: 6px; cursor: pointer;">
+                                ⏱️ Start Mieszania ({{ mat.timer_min }}m)
+                            </button>
+                            <button type="button" id="btn_{{ mat.index }}" onclick="confirmMaterial({{ mat.index }})" style="padding: 10px 18px; font-size: 15px; font-weight: bold; background: #e0e0e0; color: #333; border: 2px solid #999; border-radius: 6px; cursor: pointer;">
+                                Oczekuje — Potwierdź Krok {{ mat.index + 1 }}
+                            </button>
+                        </div>
+                    </div>
+
+                    {% if mat.grams_needed > 5000 and 'Woda' not in mat.name %}
+                    <!-- ASYSTENT NAWAŻANIA RATALNEGO W POJEMNIKU (PARTIE DO 7 LITRÓW — ZAPAS 500G DO LIMITU 7.5KG) -->
+                    <div id="split_box_{{ mat.index }}" style="margin-top: 10px; padding: 14px 16px; background: #f0fdf4; border: 2px solid #22c55e; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 8px rgba(34,197,94,0.15);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                            <div style="font-weight: bold; color: #15803d; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                                <span>📦 ASYSTENT NAWAŻANIA RATALNEGO (PARTIE DO 7 LITRÓW / 7 KG — ZAPAS 500 g DO LIMITU 7.5 KG):</span>
+                            </div>
+                            <div style="font-size: 14px; font-weight: bold; color: #166534; font-family: monospace;">
+                                Naważono łącznie: <span id="split_acc_{{ mat.index }}" style="font-size: 18px; color: #15803d; background: #dcfce7; padding: 2px 8px; border-radius: 4px;">0</span> / {{ mat.grams_needed }} g
+                                (<span style="color: #ea580c;">Pozostało: <span id="split_rem_{{ mat.index }}">{{ mat.grams_needed }}</span> g</span>)
+                            </div>
+                        </div>
+
+                        <!-- Pasek instrukcji dla operatora: Tara z resztkami -> Nalanie -> Zapis -> Wlanie do schładzalnika -->
+                        <div id="split_guide_{{ mat.index }}" style="background: #ffffff; border: 1px solid #86efac; border-radius: 6px; padding: 10px 14px; font-size: 13px; color: #14532d; line-height: 1.5;">
+                            💡 <strong>Partie do 7 litrów (500 g zapasu do limitu 7.5 kg wagi Sartorius):</strong> Postaw pojemnik ➔ Wciśnij klawisz <strong>TARE</strong> na wadze ➔ Nalej partię (do 7 L / 7 kg) ➔ Zatwierdź ➔ Wlej do schładzalnika ➔ Postaw pojemnik z powrotem i znów wciśnij TARE.<br>
+                            🔄 <strong>Automatyczna korekta przelewu:</strong> Jeśli nalałeś w danym kroku więcej — <strong>nie odlewaj cieczy!</strong> Cały nalany nadmiar jest automatycznie odejmowany od pozostałej masy szarży, a kolejna rata będzie odpowiednio mniejsza.
+                        </div>
+
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <!-- KROK 1: Tara pojemnika (nawet z resztkami z poprzedniej raty) -->
+                            <button type="button" id="btn_split_tare_{{ mat.index }}" onclick="tareSplitCanister({{ mat.index }})" style="padding: 10px 16px; background: #0284c7; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                                ⚖️ KROK 1: Wytaruj Kanister (lub wciśnij klawisz TARE na wadze)
+                            </button>
+
+                            <!-- KROK 2: Zatwierdzenie nalanego płynu netto -->
+                            <button type="button" id="btn_split_add_{{ mat.index }}" onclick="addSplitPortion({{ mat.index }}, {{ mat.grams_needed }})" style="padding: 10px 18px; background: #16a34a; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(22,163,74,0.3); display: flex; align-items: center; gap: 6px;">
+                                📥 KROK 2: Zatwierdź Nalaną Porcję (+Waga z Szalki)
+                            </button>
+
+                            <button type="button" onclick="resetSplitPortions({{ mat.index }}, {{ mat.grams_needed }})" style="padding: 8px 12px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; cursor: pointer;">
+                                🔄 Zeruj Porcje
+                            </button>
+                        </div>
+
+                        <!-- Pasek statusu bieżącej raty i historia porcji -->
+                        <div id="split_status_{{ mat.index }}" style="font-size: 13px; font-weight: bold; color: #0284c7; background: #f8fafc; padding: 6px 12px; border-radius: 4px; border-left: 4px solid #0284c7;">
+                            👉 Postaw kanister na wadze Sartorius i kliknij <strong>KROK 1: Wytaruj Kanister z Resztkami</strong>.
+                        </div>
+                        <div id="split_history_{{ mat.index }}" style="font-size: 12px; color: #475569; font-family: monospace;">
+                            Historia porcji: (Brak zarejestrowanych porcji)
+                        </div>
+                    </div>
+                    {% endif %}
+                    <input type="checkbox" id="chk_{{ mat.index }}" class="mat-checkbox" style="display: none;" required>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Baner przejścia do Etapu 2 po potwierdzeniu surowców -->
+            <div id="proceedToBottlingBox" style="display: none; margin-top: 24px; padding: 20px; background: #e8f5e9; border: 3px solid #2e7d32; border-radius: 10px; text-align: center; color: #1b5e20;">
+                <h3 style="margin: 0 0 8px 0; font-size: 22px;">✅ Szarża Wymieszana! Gotowość do Rozlewu Grawitacyjnego</h3>
+                <p style="margin: 0 0 15px 0; font-size: 15px;">Wszystkie 8 składników zostało potwierdzonych. Przejdź teraz do <strong>Panelu Automatycznego Nalewania</strong>, aby rozdzielić płyn na opakowania <strong>400 ml, 1 L, 5 L oraz 20 L</strong>.</p>
+                <button type="button" onclick="switchStage(2)" style="padding: 16px 36px; font-size: 20px; font-weight: bold; background: #0277bd; color: #fff; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(2,119,189,0.4);">
+                    💧 OTWÓRZ PANEL NALEWANIA ZAWOREM (400ml / 1L / 5L / 20L) ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- ETAP 2: PANEL AUTOMATYCZNEGO NALEWANIA (ZAWÓR PA12-CF15 + WAGA)  -->
+        <!-- ================================================================ -->
+        <div id="stage2Container" style="display: none;">
+            <!-- Pasek konfiguracji gęstości szarży i bilansu płynu -->
+            <div style="background: #1e293b; color: #fff; padding: 15px 20px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border: 1px solid #334155;">
+                <div>
+                    <label style="font-size: 14px; color: #94a3b8; display: block;">Kalibracja Gęstości Szarży ($\rho$):</label>
+                    <select id="densitySelect" onchange="updateDensity()" style="padding: 8px 12px; font-size: 16px; font-weight: bold; border-radius: 6px; background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; margin-top: 4px;">
+                        <option value="1.10" selected>d = 1.10 g/cm³ (Standard Karty Szarży: 1L = 1100g)</option>
+                        <option value="1.18">d = 1.18 g/cm³ (Specyfikacja TDS/SDS: 1L = 1180g)</option>
+                        <option value="1.14">d = 1.14 g/cm³ (Średnia laboratoryjna: 1L = 1140g)</option>
+                    </select>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 14px; color: #94a3b8;">Bilans Rozlewu z Bieżącej Szarży:</div>
+                    <div style="font-size: 20px; font-weight: bold; color: #00e676;">
+                        Rozlano: <span id="litersBottledTotal">0.0</span> L / <span id="litersBatchTotal">{{ target_qty }}</span> L
+                        (<span style="color: #fbbf24;">Pozostało w zbiorniku: <span id="litersRemainingTotal">{{ target_qty }}</span> L</span>)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kafelki wyboru pojemności: 400ml, 1L, 5L, 20L -->
+            <div class="pkg-grid">
+                <!-- 400 ml -->
+                <div class="pkg-card" id="pkgCard_400ml">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 22px; font-weight: 800; color: #38bdf8;">🧴 400 ml</span>
+                        <span style="background: #065f46; color: #a7f3d0; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold;">TRYB: AUTO-CZUJNIK</span>
+                    </div>
+                    <div style="font-size: 13px; color: #cbd5e1;">
+                        Waga docelowa: <strong id="lblG_400ml">440 g</strong> | Objętość: <strong>400 ml</strong><br>
+                        <em>Bieg precyzyjny (35% otwarcia)</em>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <label style="font-size: 13px;">Ilość szt.:</label>
+                        <input type="number" id="qtyInput_400ml" value="10" min="1" style="width: 80px; padding: 6px; font-size: 16px; font-weight: bold; text-align: center; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
+                        <span style="font-size: 12px; color: #94a3b8;">Nalano: <strong id="done_400ml" style="color:#00e676;">0</strong></span>
+                    </div>
+                    <button type="button" onclick="startDosingSeries('400ml')" style="margin-top: auto; padding: 10px; background: #0284c7; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                        ▶️ Wybierz i Nalewaj 400 ml
+                    </button>
+                </div>
+
+                <!-- 1 L -->
+                <div class="pkg-card selected" id="pkgCard_1L">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 22px; font-weight: 800; color: #00e676;">🍾 1 Litr</span>
+                        <span style="background: #065f46; color: #a7f3d0; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold;">TRYB: AUTO-CZUJNIK</span>
+                    </div>
+                    <div style="font-size: 13px; color: #cbd5e1;">
+                        Waga docelowa: <strong id="lblG_1L">1100 g</strong> | Objętość: <strong>1000 ml</strong><br>
+                        <em>Dwubiegowo: 100% ➔ 25%</em>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <label style="font-size: 13px;">Ilość szt.:</label>
+                        <input type="number" id="qtyInput_1L" value="50" min="1" style="width: 80px; padding: 6px; font-size: 16px; font-weight: bold; text-align: center; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
+                        <span style="font-size: 12px; color: #94a3b8;">Nalano: <strong id="done_1L" style="color:#00e676;">0</strong></span>
+                    </div>
+                    <button type="button" onclick="startDosingSeries('1L')" style="margin-top: auto; padding: 10px; background: #059669; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                        ▶️ Wybierz i Nalewaj 1 L
+                    </button>
+                </div>
+
+                <!-- 5 L -->
+                <div class="pkg-card" id="pkgCard_5L">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 22px; font-weight: 800; color: #fbbf24;">🛢️ 5 Litrów</span>
+                        <span style="background: #78350f; color: #fde68a; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold;">POTWIERDZENIE PANEL</span>
+                    </div>
+                    <div style="font-size: 13px; color: #cbd5e1;">
+                        Waga docelowa: <strong id="lblG_5L">5500 g</strong> | Objętość: <strong>5000 ml</strong><br>
+                        <em>Wymaga akceptacji zmiany na ekranie</em>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <label style="font-size: 13px;">Ilość szt.:</label>
+                        <input type="number" id="qtyInput_5L" value="20" min="1" style="width: 80px; padding: 6px; font-size: 16px; font-weight: bold; text-align: center; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
+                        <span style="font-size: 12px; color: #94a3b8;">Nalano: <strong id="done_5L" style="color:#00e676;">0</strong></span>
+                    </div>
+                    <button type="button" onclick="startDosingSeries('5L')" style="margin-top: auto; padding: 10px; background: #d97706; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                        ▶️ Wybierz i Nalewaj 5 L
+                    </button>
+                </div>
+
+                <!-- 20 L -->
+                <div class="pkg-card" id="pkgCard_20L">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 22px; font-weight: 800; color: #f43f5e;">🛢️ 20 Litrów</span>
+                        <span style="background: #881337; color: #fecdd3; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: bold;">POTWIERDZENIE PANEL</span>
+                    </div>
+                    <div style="font-size: 13px; color: #cbd5e1;">
+                        Waga docelowa: <strong id="lblG_20L">22000 g</strong> | Objętość: <strong>20000 ml</strong><br>
+                        <em>Wymaga akceptacji zmiany na ekranie</em>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <label style="font-size: 13px;">Ilość szt.:</label>
+                        <input type="number" id="qtyInput_20L" value="5" min="1" style="width: 80px; padding: 6px; font-size: 16px; font-weight: bold; text-align: center; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
+                        <span style="font-size: 12px; color: #94a3b8;">Nalano: <strong id="done_20L" style="color:#00e676;">0</strong></span>
+                    </div>
+                    <button type="button" onclick="startDosingSeries('20L')" style="margin-top: auto; padding: 10px; background: #e11d48; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                        ▶️ Wybierz i Nalewaj 20 L
+                    </button>
+                </div>
+            </div>
+
+            <!-- KONSOLA TELEMETRII ZAWORU ZACISKOWEGO (PA12-CF15) I WAGI 40KG -->
+            <div class="telemetry-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #334155; padding-bottom: 12px;">
+                    <div>
+                        <span style="font-size: 18px; font-weight: bold; color: #fff;">🎛️ Konsola Zaworu Zaciskowego PA12-CF15 & Platformy Tensometrycznej 40 kg</span>
+                        <div style="font-size: 13px; color: #94a3b8; margin-top: 2px;">
+                            Aktywny program: <strong id="activeProgramTitle" style="color: #00e676;">Butelka 1L (Cel: 1100.0 g / 1000.0 ml)</strong>
+                            | Sztuka: <strong id="seriesCounterLabel" style="color: #38bdf8;">0 / 50</strong>
+                        </div>
+                    </div>
+                    <div id="sensorBadge" style="padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 14px; background: #7f1d1d; color: #fecaca;">
+                        🔴 CZUJNIK BUTELKI (E18-D80NK): BRAK POJEMNIKA POD WYLEWKĄ
+                    </div>
+                </div>
+
+                <!-- 4 Główne Zegary Cyfrowe -->
+                <div class="readout-grid">
+                    <div class="readout-box">
+                        <div style="font-size: 12px; color: #94a3b8;">WAGA NETTO (TENSOMETR)</div>
+                        <div class="readout-val" id="liveWeightG">0.0 g</div>
+                        <div style="font-size: 12px; color: #64748b;">Cel: <span id="targetWeightG">1100.0</span> g</div>
+                    </div>
+                    <div class="readout-box" style="border-left-color: #00e676;">
+                        <div style="font-size: 12px; color: #94a3b8;">OBJĘTOŚĆ ($V = m / d$)</div>
+                        <div class="readout-val" id="liveVolumeMl" style="color: #00e676;">0.0 ml</div>
+                        <div style="font-size: 12px; color: #64748b;">Cel: <span id="targetVolumeMl">1000.0</span> ml</div>
+                    </div>
+                    <div class="readout-box" style="border-left-color: #f59e0b;">
+                        <div style="font-size: 12px; color: #94a3b8;">OTWARCIE ZAWORU (NEMA 17)</div>
+                        <div class="readout-val" id="liveValvePct" style="color: #f59e0b;">0 %</div>
+                        <div style="font-size: 12px; color: #64748b;" id="valveModeDesc">ZAMKNIĘTY (100% zacisku)</div>
+                    </div>
+                    <div class="readout-box" style="border-left-color: #a855f7;">
+                        <div style="font-size: 12px; color: #94a3b8;">STATUS AUTOMATU</div>
+                        <div class="readout-val" id="liveStateText" style="color: #c084fc; font-size: 20px; line-height: 34px;">PODSTAW POJEMNIK</div>
+                        <div style="font-size: 12px; color: #64748b;" id="triggerModeDesc">Auto-start po wykryciu butelki</div>
+                    </div>
+                </div>
+
+                <!-- Pasek postępu nalewania pojedynczego pojemnika -->
+                <div class="progress-bar-outer">
+                    <div class="progress-bar-inner" id="fillProgressBar">0%</div>
+                </div>
+
+                <!-- Przyciski Operacyjne dla Pracownika (Czujnik + Potwierdzenie Zmiany na Panelu + Stop Awaryjny) -->
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+                    <button type="button" id="btnSimulateBottle" onclick="toggleBottleOnScale()" style="flex: 1; min-width: 220px; padding: 16px; font-size: 16px; font-weight: bold; background: #0284c7; color: #fff; border: 2px solid #38bdf8; border-radius: 8px; cursor: pointer;">
+                        🍾 PODSTAW PUSTY POJEMNIK POD CZUJNIK (Test / Czujnik)
+                    </button>
+
+                    <button type="button" id="btnConfirmPanel" onclick="confirmLargeContainerOnPanel()" style="flex: 1; min-width: 240px; padding: 16px; font-size: 16px; font-weight: bold; background: #334155; color: #94a3b8; border: 2px solid #475569; border-radius: 8px; cursor: not-allowed;" disabled>
+                        ✋ POTWIERDŹ ZMIANĘ POJEMNIKA I STARTUJ NALEW
+                    </button>
+
+                    <button type="button" onclick="emergencyStopValve()" style="padding: 16px 24px; font-size: 16px; font-weight: bold; background: #dc2626; color: #fff; border: 2px solid #f87171; border-radius: 8px; cursor: pointer;">
+                        🛑 STOP AWARYJNY (0%)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+                <!-- Pasek Deklaracji Rozlanego Towaru do Przekazania na Magazyn -->
+        <div id="bottlingDeclarationCard" style="margin-top: 24px; background: #ffffff; border: 2px solid #0284c7; border-radius: 10px; padding: 20px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h3 style="margin: 0; color: #0369a1; font-size: 20px; display: flex; align-items: center; gap: 8px;">
+                        📦 Deklaracja Rozlanego Towaru do Przekazania na Magazyn
+                    </h3>
+                    <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                        Wpisz lub skoryguj ile sztuk poszczególnych opakowań zostało rozlanych z bieżącej szarży ({{ target_qty }} L).
+                    </p>
+                </div>
+                <div style="background: #f0fdf4; border: 1px solid #86efac; padding: 6px 14px; border-radius: 6px; font-size: 13px; color: #166534; font-weight: bold;">
+                    🔒 Nakrętki 38mm (1L + 5L): <span id="declCapsTotal" style="color: #b91c1c; font-size: 16px;">0</span> szt.
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                <!-- 5L -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="font-weight: 800; font-size: 16px; color: #d97706;">🛢️ Kanister 5L</div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1 kanister = 5.0 L</div>
+                    <input type="number" id="input_decl_5l" min="0" value="0" step="1" oninput="syncBottlingDeclaration('5l', this.value)" style="width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 800; padding: 8px; border: 2px solid #f59e0b; border-radius: 6px; background: #fff; color: #111;">
+                    <div style="font-size: 11px; color: #0284c7; margin-top: 4px; font-weight: bold;">= <span id="vol_decl_5l">0.0</span> L</div>
+                </div>
+
+                <!-- 1L -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="font-weight: 800; font-size: 16px; color: #059669;">🍾 Butelka 1L</div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1 butelka = 1.0 L</div>
+                    <input type="number" id="input_decl_1l" min="0" value="0" step="1" oninput="syncBottlingDeclaration('1l', this.value)" style="width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 800; padding: 8px; border: 2px solid #10b981; border-radius: 6px; background: #fff; color: #111;">
+                    <div style="font-size: 11px; color: #0284c7; margin-top: 4px; font-weight: bold;">= <span id="vol_decl_1l">0.0</span> L</div>
+                </div>
+
+                <!-- 400ml -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="font-weight: 800; font-size: 16px; color: #0284c7;">🧴 Zbiornik 400ml</div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1 szt. = 0.4 L</div>
+                    <input type="number" id="input_decl_400ml" min="0" value="0" step="1" oninput="syncBottlingDeclaration('400ml', this.value)" style="width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 800; padding: 8px; border: 2px solid #0ea5e9; border-radius: 6px; background: #fff; color: #111;">
+                    <div style="font-size: 11px; color: #0284c7; margin-top: 4px; font-weight: bold;">= <span id="vol_decl_400ml">0.0</span> L</div>
+                </div>
+
+                <!-- 50ml -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="font-weight: 800; font-size: 16px; color: #7c3aed;">🧪 Próbka 50ml</div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1 szt. = 0.05 L</div>
+                    <input type="number" id="input_decl_50ml" min="0" value="0" step="1" oninput="syncBottlingDeclaration('50ml', this.value)" style="width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 800; padding: 8px; border: 2px solid #8b5cf6; border-radius: 6px; background: #fff; color: #111;">
+                    <div style="font-size: 11px; color: #0284c7; margin-top: 4px; font-weight: bold;">= <span id="vol_decl_50ml">0.0</span> L</div>
+                </div>
+
+                <!-- 20L -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="font-weight: 800; font-size: 16px; color: #e11d48;">🛢️ Kanister 20L</div>
+                    <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1 kanister = 20.0 L</div>
+                    <input type="number" id="input_decl_20l" min="0" value="0" step="1" oninput="syncBottlingDeclaration('20l', this.value)" style="width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 800; padding: 8px; border: 2px solid #f43f5e; border-radius: 6px; background: #fff; color: #111;">
+                    <div style="font-size: 11px; color: #0284c7; margin-top: 4px; font-weight: bold;">= <span id="vol_decl_20l">0.0</span> L</div>
+                </div>
+            </div>
+
+            <!-- Podsumowanie bilansu -->
+            <div style="background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="font-size: 14px; color: #0369a1;">
+                    💧 Łącznie zadeklarowany rozlew: <strong id="declLitersBottled" style="font-size: 18px; color: #0284c7;">0.0</strong> L z <strong>{{ target_qty }} L</strong>
+                </div>
+                <div style="font-size: 14px; color: #475569;">
+                    📦 Nadmiar / Pozostałość do bufora (Produkcja - Bufor): <strong id="declLitersRemaining" style="font-size: 18px; color: #059669;">{{ target_qty }}</strong> L
+                </div>
+            </div>
+
+            <div style="margin-top: 12px; font-size: 12px; color: #64748b; line-height: 1.5;">
+                ℹ️ <strong>Obieg magazynowy:</strong> Po kliknięciu poniższego przycisku, surowce szarży zostaną rozliczone, a zgłoszenie rozlewu trafi natychmiast na pulpit <strong>Magazynu</strong> ze statusem <em>„Oczekuje na akceptację”</em>. Magazynier po przeliczeniu fizycznych opakowań przyjmie je jednym kliknięciem na stan handlowy, co natychmiast odblokuje ich sprzedaż oraz zaktualizuje stan magazynowy pustych opakowań i nakrętek.
+            </div>
+        </div>
+
+        <!-- Główny przycisk zapisu całej szarży i przekazania rozlewu -->
+        <div style="margin-top: 24px; text-align: center;">
+            <button type="submit" id="submitBtn" class="btn" style="background: #16a34a; color: white; padding: 18px 36px; font-size: 20px; font-weight: 800; border-radius: 8px; cursor: not-allowed; opacity: 0.5; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.4);" disabled>
+                📦 ZAKOŃCZ SZARŻĘ I PRZEKAŻ ROZLEW DO AKCEPTACJI MAGAZYNU ➔
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // =====================================================================
+    // INTELIGENTNY SILNIK TIMERA I PEŁNEJ OCHRONY DANYCH (ZERO DATA LOSS)
+    // Czas liczony wg zegara bezwzględnego (Date.now()) - działa w tle przy wygaszonym telefonie!
+    // =====================================================================
+
+    const ORDER_ID = '{{ order_id }}';
+    const STORAGE_KEY = 'rustec_terminal_state_' + ORDER_ID;
+    const activeTimers = {}; // { [idx]: { idx, startTime, endTime, totalMinutes, timerInterval } }
+    let currentStageNumber = 1;
+    let wakeLock = null;
+
+    // 1. ZARZĄDZANIE WAKE LOCK (BLOKADA WYGASZANIA EKRANU TELEFONU PODCZAS PRACY)
+    async function requestScreenWakeLock() {
+        if ('wakeLock' in navigator) {
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+                updateWakeLockBadge(true);
+                wakeLock.addEventListener('release', () => {
+                    wakeLock = null;
+                    updateWakeLockBadge(false);
+                });
+            } catch (err) {
+                updateWakeLockBadge(false);
+            }
+        }
+    }
+
+    function updateWakeLockBadge(active) {
+        const el = document.getElementById('wakeLockStatus');
+        if (el) {
+            if (active) {
+                el.innerHTML = '📱 Blokada wygaszania: Aktywna';
+                el.style.color = '#15803d';
+                el.style.background = '#dcfce7';
+            } else {
+                el.innerHTML = '📱 Tryb czuwania (Czas liczy się w tle)';
+                el.style.color = '#0369a1';
+                el.style.background = '#e0f2fe';
+            }
+        }
+    }
+
+    // 2. CIĄGŁY ALARM DŹWIĘKOWY I WIBRACYJNY DO WYŁĄCZENIA PRZEZ UŻYTKOWNIKA
+    let alarmLoopInterval = null;
+    let activeAlarmStepIdx = null;
+    let sharedAudioCtx = null;
+
+    function getOrCreateAudioContext() {
+        if (!sharedAudioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                sharedAudioCtx = new AudioCtx();
+            }
+        }
+        if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume();
+        }
+        return sharedAudioCtx;
+    }
+
+    // Donośny podwójny sygnał przemysłowego brzęczyka (880 Hz / 1175 Hz)
+    function playAlarmPulseSound() {
+        try {
+            const ctx = getOrCreateAudioContext();
+            if (!ctx) return;
+            
+            const beeps = [
+                { freq: 880, start: 0.0, dur: 0.22 },
+                { freq: 1175, start: 0.26, dur: 0.28 }
+            ];
+            
+            beeps.forEach(b => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'square'; // Kwadrat daje donośny, czysty dźwięk przemysłowy
+                osc.frequency.setValueAtTime(b.freq, ctx.currentTime + b.start);
+                gain.gain.setValueAtTime(0.4, ctx.currentTime + b.start);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + b.start + b.dur);
+                osc.start(ctx.currentTime + b.start);
+                osc.stop(ctx.currentTime + b.start + b.dur);
+            });
+        } catch(e) {
+            console.warn('Alarm audio error:', e);
+        }
+
+        if (navigator.vibrate) {
+            try {
+                navigator.vibrate([400, 200, 400, 200]);
+            } catch(e) {}
+        }
+    }
+
+    function triggerUserDismissableAlarm(idx) {
+        activeAlarmStepIdx = idx;
+        
+        // Pobierz nazwę surowca do komunikatu
+        const matNameEl = document.querySelectorAll('.mat-card strong')[idx];
+        const stepTitle = matNameEl ? matNameEl.innerText : ('KROK ' + (idx + 1));
+        
+        // Zmień przycisk na karcie surowca na pulsujący czerwony przycisk wyłączenia
+        const tBtn = document.getElementById('timer_btn_' + idx);
+        if (tBtn) {
+            tBtn.innerHTML = '🚨 WYŁĄCZ ALARM (Czas minął!)';
+            tBtn.style.background = '#dc2626';
+            tBtn.style.animation = 'alarmBtnBlink 1s infinite alternate';
+            tBtn.onclick = () => dismissAlarm(idx);
+        }
+        
+        // Wyświetl pełnoekranowy modal alarmowy
+        const overlay = document.getElementById('activeAlarmOverlay');
+        const titleEl = document.getElementById('alarmStepTitle');
+        const msgEl = document.getElementById('alarmStepMsg');
+        
+        if (titleEl) titleEl.innerText = '🚨 ALARM: ' + stepTitle + ' WYMIESZANY!';
+        if (msgEl) msgEl.innerText = 'Czas mieszania (Krok ' + (idx + 1) + ') dobiegł końca. Wyłącz alarm, aby potwierdzić ten krok i przejść do kolejnego składnika.';
+        if (overlay) {
+            overlay.style.display = 'flex';
+        }
+
+        // Uruchom pętlę dźwięku i wibracji powtarzającą się co 1.4 sekundy aż użytkownik wyłączy
+        if (alarmLoopInterval) clearInterval(alarmLoopInterval);
+        playAlarmPulseSound();
+        alarmLoopInterval = setInterval(playAlarmPulseSound, 1400);
+
+        // Podtrzymaj ekran telefonu
+        requestScreenWakeLock();
+    }
+
+    function dismissAlarm(idx) {
+        if (idx === undefined || idx === null) {
+            idx = activeAlarmStepIdx;
+        }
+
+        // 1. Wyłącz dźwięk i wibrację
+        if (alarmLoopInterval) {
+            clearInterval(alarmLoopInterval);
+            alarmLoopInterval = null;
+        }
+        if (navigator.vibrate) {
+            try { navigator.vibrate(0); } catch(e) {}
+        }
+
+        // 2. Schowaj modal
+        const overlay = document.getElementById('activeAlarmOverlay');
+        if (overlay) overlay.style.display = 'none';
+
+        // 3. Zaktualizuj przycisk kroku
+        if (idx !== null && idx !== undefined) {
+            const tBtn = document.getElementById('timer_btn_' + idx);
+            if (tBtn) {
+                tBtn.innerHTML = '✅ Wymieszano (Alarm wyłączony)';
+                tBtn.style.background = '#16a34a';
+                tBtn.style.animation = 'none';
+                tBtn.onclick = null;
+            }
+
+            confirmMaterial(idx);
+            saveTerminalState();
+            showTerminalToast('✅ Alarm wyłączony. Krok ' + (idx + 1) + ' pomyślnie zatwierdzony!', 'success');
+        }
+
+        activeAlarmStepIdx = null;
+    }
+
+    function switchStage(stageNum) {
+        currentStageNumber = stageNum;
+        const s1 = document.getElementById('stage1Container');
+        const s2 = document.getElementById('stage2Container');
+        const t1 = document.getElementById('tabStep1');
+        const t2 = document.getElementById('tabStep2');
+        if (stageNum === 1) {
+            s1.style.display = 'block';
+            s2.style.display = 'none';
+            t1.className = 'mes-tab-btn active';
+            t2.className = 'mes-tab-btn';
+        } else {
+            s1.style.display = 'none';
+            s2.style.display = 'block';
+            t1.className = 'mes-tab-btn';
+            t2.className = 'mes-tab-btn active-blue';
+        }
+
+        saveTerminalState();
+
+        try {
+            fetch('/api/production/batch_progress', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    order_id: ORDER_ID,
+                    step_idx: stageNum === 2 ? 8 : 0,
+                    step_name: stageNum === 2 ? 'Etap 2: Rozlew grawitacyjny na zaworze' : 'Etap 1: Mieszanie w reaktorze',
+                    stage: stageNum
+                })
+            }).catch(() => {});
+        } catch(e) {}
+    }
+
+    // 3. START TIMERA KROKU MIESZANIA (WALL-CLOCK: wg czasu bezwzględnego Date.now())
+    function startStepTimer(idx, minutes) {
+        if (activeTimers[idx] && activeTimers[idx].timerInterval) {
+            clearInterval(activeTimers[idx].timerInterval);
+        }
+
+        const now = Date.now();
+        const durationMs = minutes * 60 * 1000;
+        const endTime = now + durationMs;
+
+        activeTimers[idx] = {
+            idx: idx,
+            startTime: now,
+            endTime: endTime,
+            totalMinutes: minutes
+        };
+
+        getOrCreateAudioContext(); // Pre-inicjalizacja dźwięku w przeglądarce na gest użytkownika
+        requestScreenWakeLock();
+        saveTerminalState();
+        notifyServerBatchProgress(idx, 'KROK ' + (idx + 1) + ' (Mieszanie ' + minutes + ' min)', 1, endTime);
+
+        runTimerTick(idx);
+        activeTimers[idx].timerInterval = setInterval(() => {
+            runTimerTick(idx);
+        }, 1000);
+    }
+
+    // 4. TICK TIMERA ORAZ OBSŁUGA ZAKOŃCZENIA
+    function runTimerTick(idx) {
+        const timer = activeTimers[idx];
+        if (!timer) return;
+
+        const tBtn = document.getElementById('timer_btn_' + idx);
+        if (!tBtn) return;
+
+        // Obliczamy czas bezwzględny! Porównujemy czas obecny z docelowym czasem zakończenia!
+        const now = Date.now();
+        const remainingMs = timer.endTime - now;
+        const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+
+        if (remainingSec <= 0) {
+            // Czas minął! Uruchom donośny ciągły alarm do wyłączenia przez użytkownika
+            if (timer.timerInterval) clearInterval(timer.timerInterval);
+            delete activeTimers[idx];
+
+            triggerUserDismissableAlarm(idx);
+            saveTerminalState();
+        } else {
+            const m = Math.floor(remainingSec / 60);
+            const s = remainingSec % 60;
+            tBtn.style.background = '#f57c00';
+            tBtn.innerHTML = `⏳ ${m}:${s < 10 ? '0'+s : s} (Klik = pomiń)`;
+            tBtn.onclick = () => {
+                if (timer.timerInterval) clearInterval(timer.timerInterval);
+                delete activeTimers[idx];
+                tBtn.innerHTML = '✅ Wymieszano';
+                tBtn.style.background = '#388e3c';
+                confirmMaterial(idx);
+                saveTerminalState();
+            };
+        }
+    }
+
+    // 5. OBSŁUGA WYBUDZENIA TELEFONU (SCREEN WAKEUP / VISIBILITY CHANGE / FOCUS)
+    function checkAllActiveTimersOnWakeup() {
+        const timerKeys = Object.keys(activeTimers);
+        if (timerKeys.length > 0) {
+            requestScreenWakeLock();
+        }
+        for (const key of timerKeys) {
+            const idx = parseInt(key);
+            runTimerTick(idx);
+        }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            checkAllActiveTimersOnWakeup();
+        }
+    });
+    window.addEventListener('focus', checkAllActiveTimersOnWakeup);
+    window.addEventListener('pageshow', checkAllActiveTimersOnWakeup);
+
+    function confirmMaterial(idx) {
+        const btn = document.getElementById('btn_' + idx);
+        if (btn) {
+            btn.innerHTML = '✅ POTWIERDZONO KROK ' + (idx + 1);
+            btn.style.background = '#4caf50';
+            btn.style.color = 'white';
+            btn.style.borderColor = '#388e3c';
+        }
+
+        const card = document.getElementById('card_' + idx);
+        if (card) {
+            card.style.background = '#e8f5e9';
+            card.style.borderColor = '#4caf50';
+        }
+
+        const chk = document.getElementById('chk_' + idx);
+        if (chk) chk.checked = true;
+
+        checkAll();
+        saveTerminalState();
+
+        try {
+            const matNameEl = document.querySelectorAll('.mat-card strong')[idx];
+            const stepName = 'KROK ' + (idx + 1) + ': ' + (matNameEl ? matNameEl.innerText : 'Surowiec ' + (idx+1));
+            notifyServerBatchProgress(idx, stepName, currentStageNumber || 1);
+        } catch(e) {}
+    }
+
+    function confirmAllMixingSteps() {
+        const checkboxes = document.querySelectorAll('.mat-checkbox');
+        checkboxes.forEach((_, idx) => confirmMaterial(idx));
+    }
+
+    function checkAll() {
+        const checkboxes = document.querySelectorAll('.mat-checkbox');
+        let allChecked = true;
+        checkboxes.forEach(chk => {
+            if (!chk.checked) allChecked = false;
+        });
+
+        const submitBtn = document.getElementById('submitBtn');
+        const proceedBox = document.getElementById('proceedToBottlingBox');
+        if (allChecked) {
+            submitBtn.disabled = false;
+            submitBtn.style.cursor = 'pointer';
+            submitBtn.style.opacity = '1';
+            submitBtn.style.boxShadow = '0 0 15px #4caf50';
+            if (proceedBox) proceedBox.style.display = 'block';
+        }
+    }
+
+    // --- LOGIKA ETAPU 2 (ZAWÓR ZACISKOWY PA12-CF15 + WAGA 40KG + CZUJNIK BUTELKI) ---
+    const batchTotalLiters = parseFloat("{{ target_qty }}") || 284.0;
+    let currentDensity = 1.10;
+    let selectedPkg = '1L';
+    const pkgVolumesMl = { '400ml': 400.0, '1L': 1000.0, '5L': 5000.0, '20L': 20000.0 };
+    const bottledCounts = { '400ml': 0, '1L': 0, '5L': 0, '20L': 0 };
+
+    let seriesTargetCount = 50;
+    let seriesDoneCount = 0;
+    let bottlePresent = false;
+    let bottleAlreadyFilled = false;
+    let waitingPanelConfirm = false;
+    let isFilling = false;
+    let currentWeightG = 0.0;
+    let fillTimer = null;
+
+    function updateDensity() {
+        currentDensity = parseFloat(document.getElementById('densitySelect').value) || 1.10;
+        document.getElementById('lblG_400ml').innerText = Math.round(400 * currentDensity) + ' g';
+        document.getElementById('lblG_1L').innerText = Math.round(1000 * currentDensity) + ' g';
+        document.getElementById('lblG_5L').innerText = Math.round(5000 * currentDensity) + ' g';
+        document.getElementById('lblG_20L').innerText = Math.round(20000 * currentDensity) + ' g';
+        document.getElementById('batchMassHeader').innerText = (batchTotalLiters * currentDensity).toFixed(1);
+
+        const targetMl = pkgVolumesMl[selectedPkg];
+        const targetG = Math.round(targetMl * currentDensity);
+        document.getElementById('targetWeightG').innerText = targetG.toFixed(1);
+        document.getElementById('targetVolumeMl').innerText = targetMl.toFixed(1);
+        document.getElementById('activeProgramTitle').innerText =
+            `Opakowanie ${selectedPkg} (Cel: ${targetG.toFixed(1)} g / ${targetMl.toFixed(1)} ml)`;
+
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'SET_DENSITY', density: currentDensity})
+        }).catch(() => {});
+    }
+
+    function startDosingSeries(pkg) {
+        stopFillingLoop();
+        selectedPkg = pkg;
+        ['400ml', '1L', '5L', '20L'].forEach(p => {
+            const c = document.getElementById('pkgCard_' + p);
+            if (c) c.className = (p === pkg) ? 'pkg-card selected' : 'pkg-card';
+        });
+
+        seriesTargetCount = parseInt(document.getElementById('qtyInput_' + pkg).value) || 1;
+        seriesDoneCount = 0;
+        currentWeightG = 0.0;
+        bottleAlreadyFilled = false;
+
+        const targetMl = pkgVolumesMl[pkg];
+        const targetG = Math.round(targetMl * currentDensity);
+
+        document.getElementById('targetWeightG').innerText = targetG.toFixed(1);
+        document.getElementById('targetVolumeMl').innerText = targetMl.toFixed(1);
+        document.getElementById('activeProgramTitle').innerText =
+            `Opakowanie ${pkg} (Cel: ${targetG.toFixed(1)} g / ${targetMl.toFixed(1)} ml)`;
+        document.getElementById('seriesCounterLabel').innerText = `${seriesDoneCount} / ${seriesTargetCount}`;
+
+        const needsConfirm = (pkg === '5L' || pkg === '20L');
+        document.getElementById('triggerModeDesc').innerText = needsConfirm
+            ? 'Wymaga potwierdzenia zmiany na panelu'
+            : 'Auto-start z czujnika butelki (po 1.5s tary)';
+
+        updateReadouts(0, 0);
+
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'START_SERIES', pkg: pkg, count: seriesTargetCount})
+        }).catch(() => {});
+
+        if (bottlePresent) {
+            evaluateBottleTrigger();
+        } else {
+            setSystemStatus('PODSTAW POJEMNIK', '#c084fc');
+        }
+    }
+
+    function toggleBottleOnScale() {
+        const btnSim = document.getElementById('btnSimulateBottle');
+        const badge = document.getElementById('sensorBadge');
+
+        if (!bottlePresent) {
+            // Podstawiono pustą butelkę / kanister pod wylewkę
+            bottlePresent = true;
+            bottleAlreadyFilled = false;
+            currentWeightG = 0.0;
+            updateReadouts(0, 0);
+
+            badge.style.background = '#065f46';
+            badge.style.color = '#a7f3d0';
+            badge.innerHTML = '🟢 CZUJNIK BUTELKI (E18-D80NK): WYKRYTO POJEMNIK — WTAROWANO (0.0 g)';
+            btnSim.innerHTML = '📤 ZDEJMIJ PEŁNY POJEMNIK ZE STACJI WAGOWEJ';
+            btnSim.style.background = '#475569';
+
+            evaluateBottleTrigger();
+        } else {
+            // Zdjęto pojemnik ze stacji wagowej
+            stopFillingLoop();
+            bottlePresent = false;
+            bottleAlreadyFilled = false;
+            waitingPanelConfirm = false;
+            currentWeightG = 0.0;
+            updateReadouts(0, 0);
+
+            badge.style.background = '#7f1d1d';
+            badge.style.color = '#fecaca';
+            badge.innerHTML = '🔴 CZUJNIK BUTELKI (E18-D80NK): BRAK POJEMNIKA POD WYLEWKĄ';
+            btnSim.innerHTML = '🍾 PODSTAW PUSTY POJEMNIK POD CZUJNIK (Test / Czujnik)';
+            btnSim.style.background = '#0284c7';
+
+            disableConfirmButton();
+            setSystemStatus('PODSTAW POJEMNIK', '#c084fc');
+        }
+    }
+
+    function evaluateBottleTrigger() {
+        if (!bottlePresent || bottleAlreadyFilled) return;
+        if (seriesDoneCount >= seriesTargetCount) {
+            setSystemStatus('SERIA ZAKOŃCZONA!', '#00e676');
+            return;
+        }
+
+        const needsConfirm = (selectedPkg === '5L' || selectedPkg === '20L');
+        if (needsConfirm) {
+            waitingPanelConfirm = true;
+            setSystemStatus('POTWIERDŹ NA PANELU', '#fbbf24');
+            const btnConf = document.getElementById('btnConfirmPanel');
+            btnConf.disabled = false;
+            btnConf.style.cursor = 'pointer';
+            btnConf.style.background = '#16a34a';
+            btnConf.style.color = '#ffffff';
+            btnConf.style.borderColor = '#4ade80';
+            btnConf.innerHTML = `✅ POTWIERDŹ KANISTER ${selectedPkg} I STARTUJ NALEW`;
+        } else {
+            // Dla 400ml i 1L automatyczny start po wykryciu przez czujnik zmiany butelki
+            setSystemStatus('AUTO-TARA (START...)', '#38bdf8');
+            setTimeout(() => {
+                if (bottlePresent && !bottleAlreadyFilled && !isFilling) {
+                    beginGravityPour();
+                }
+            }, 600);
+        }
+    }
+
+    function confirmLargeContainerOnPanel() {
+        if (!bottlePresent || !waitingPanelConfirm) return;
+        waitingPanelConfirm = false;
+        disableConfirmButton();
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'CONFIRM_CONTAINER'})
+        }).catch(() => {});
+        beginGravityPour();
+    }
+
+    function disableConfirmButton() {
+        const btnConf = document.getElementById('btnConfirmPanel');
+        btnConf.disabled = true;
+        btnConf.style.cursor = 'not-allowed';
+        btnConf.style.background = '#334155';
+        btnConf.style.color = '#94a3b8';
+        btnConf.style.borderColor = '#475569';
+        btnConf.innerHTML = '✋ POTWIERDŹ ZMIANĘ POJEMNIKA I STARTUJ NALEW';
+    }
+
+    function beginGravityPour() {
+        stopFillingLoop();
+        isFilling = true;
+        const targetMl = pkgVolumesMl[selectedPkg];
+        const targetG = Math.round(targetMl * currentDensity);
+
+        fillTimer = setInterval(() => {
+            if (!bottlePresent || !isFilling) {
+                stopFillingLoop();
+                return;
+            }
+            const progressRatio = currentWeightG / targetG;
+            let valveOpening = 100;
+            let stepIncrementG = targetG * 0.045; // Szybki bieg grawitacyjny
+
+            if (selectedPkg === '400ml') {
+                // Dla małych zbiorniczków 400ml ograniczamy otwarcie zaworu do 35%
+                valveOpening = (progressRatio < 0.85) ? 35 : 15;
+                stepIncrementG = (progressRatio < 0.85) ? (targetG * 0.05) : (targetG * 0.015);
+                setSystemStatus('NALEWANIE PRECYZYJNE', '#38bdf8');
+            } else if (progressRatio < 0.88) {
+                valveOpening = 100;
+                stepIncrementG = targetG * 0.055;
+                setSystemStatus('BIEG 1: PEŁNY PRZELOT', '#00e676');
+            } else {
+                valveOpening = 25;
+                stepIncrementG = targetG * 0.014;
+                setSystemStatus('BIEG 2: DOKŁADNE DOLEWANIE', '#fbbf24');
+            }
+
+            currentWeightG += stepIncrementG;
+            if (currentWeightG >= targetG) {
+                currentWeightG = targetG;
+                updateReadouts(currentWeightG, 0);
+                finishSingleBottle();
+            } else {
+                updateReadouts(currentWeightG, valveOpening);
+            }
+        }, 120);
+    }
+
+    function finishSingleBottle() {
+        stopFillingLoop();
+        bottleAlreadyFilled = true;
+        seriesDoneCount++;
+        bottledCounts[selectedPkg]++;
+
+        // Aktualizuj liczniki na kafelku i ukryte inputy formularza WMS
+        document.getElementById('done_' + selectedPkg).innerText = bottledCounts[selectedPkg];
+        document.getElementById('bottled_400ml').value = bottledCounts['400ml'];
+        document.getElementById('bottled_1l').value = bottledCounts['1L'];
+        document.getElementById('bottled_5l').value = bottledCounts['5L'];
+        document.getElementById('bottled_20l').value = bottledCounts['20L'];
+        
+        // Zsynchronizuj z kafelkami deklaracji
+        const decl_400 = document.getElementById('input_decl_400ml'); if (decl_400) decl_400.value = bottledCounts['400ml'];
+        const decl_1l = document.getElementById('input_decl_1l'); if (decl_1l) decl_1l.value = bottledCounts['1L'];
+        const decl_5l = document.getElementById('input_decl_5l'); if (decl_5l) decl_5l.value = bottledCounts['5L'];
+        const decl_20l = document.getElementById('input_decl_20l'); if (decl_20l) decl_20l.value = bottledCounts['20L'];
+        syncBottlingDeclaration(selectedPkg, bottledCounts[selectedPkg]);
+
+        document.getElementById('seriesCounterLabel').innerText = `${seriesDoneCount} / ${seriesTargetCount}`;
+
+        const totalBottledL = (
+            bottledCounts['400ml'] * 0.4 +
+            bottledCounts['1L'] * 1.0 +
+            bottledCounts['5L'] * 5.0 +
+            bottledCounts['20L'] * 20.0
+        );
+        document.getElementById('litersBottledTotal').innerText = totalBottledL.toFixed(1);
+        document.getElementById('litersRemainingTotal').innerText = Math.max(0, batchTotalLiters - totalBottledL).toFixed(1);
+
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'RECORD_BOTTLE_DONE', pkg: selectedPkg})
+        }).catch(() => {});
+
+        setSystemStatus('✅ NALANO! ZDEJMIJ POJEMNIK', '#00e676');
+        const badge = document.getElementById('sensorBadge');
+        badge.style.background = '#1e3a8a';
+        badge.style.color = '#bfdbfe';
+        badge.innerHTML = `✅ POJEMNIK ${selectedPkg} PEŁNY (${currentWeightG.toFixed(0)} g) — ZDEJMIJ ZE STACJI ABY NALAĆ KOLEJNY`;
+    }
+
+    function stopFillingLoop() {
+        isFilling = false;
+        if (fillTimer) {
+            clearInterval(fillTimer);
+            fillTimer = null;
+        }
+    }
+
+    function emergencyStopValve() {
+        stopFillingLoop();
+        updateReadouts(currentWeightG, 0);
+        setSystemStatus('🛑 STOP AWARYJNY (ZAMKNIĘTY)', '#ef4444');
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'EMERGENCY_STOP'})
+        }).catch(() => {});
+    }
+
+    function setSystemStatus(text, colorHex) {
+        const el = document.getElementById('liveStateText');
+        el.innerText = text;
+        el.style.color = colorHex;
+    }
+
+    function updateReadouts(weightG, valvePct) {
+        const targetMl = pkgVolumesMl[selectedPkg];
+        const targetG = Math.round(targetMl * currentDensity);
+        const volMl = weightG / currentDensity;
+        const pct = Math.min(100, Math.round((weightG / targetG) * 100));
+
+        document.getElementById('liveWeightG').innerText = weightG.toFixed(1) + ' g';
+        document.getElementById('liveVolumeMl').innerText = volMl.toFixed(1) + ' ml';
+        document.getElementById('liveValvePct').innerText = valvePct + ' %';
+
+        const vDesc = document.getElementById('valveModeDesc');
+        if (valvePct === 0) vDesc.innerText = 'ZAMKNIĘTY (100% zacisku)';
+        else if (valvePct <= 35) vDesc.innerText = 'BIEG PRECYZYJNY (Dławienie)';
+        else vDesc.innerText = 'PEŁNY PRZELOT GRAWITACYJNY';
+
+        const bar = document.getElementById('fillProgressBar');
+        bar.style.width = pct + '%';
+        bar.innerText = pct + '% (' + weightG.toFixed(0) + 'g / ' + targetG + 'g)';
+    }
+
+    // --- LOGIKA NAWAŻANIA SUROWCÓW W ETAPIE 1 (WAGA SARTORIUS PMA7501-000) ---
+    const splitAccumulators = {};
+
+    function tareSartoriusFromMes() {
+        fetch('/api/dosing/command', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({cmd: 'tare'})
+        }).then(() => {
+            const el = document.getElementById('sartoriusMixingWeight');
+            if (el) el.innerText = '0.00 g';
+        }).catch(()=>{});
+    }
+
+    function insertWeightFromSartorius(idx) {
+        const valText = document.getElementById('sartoriusMixingWeight').innerText.replace(' g', '').trim();
+        const val = parseFloat(valText) || 0.0;
+        if (val > 0) {
+            document.getElementById('input_' + idx).value = Math.round(val);
+        }
+    }
+
+    // Pomiń wagę dla wody (wlewana z przepływomierza lub miarki w litrach: 1L = 1kg)
+    function fillWaterVolume(idx, neededG) {
+        const inp = document.getElementById('input_' + idx);
+        if (inp) inp.value = Math.round(neededG);
+        confirmMaterial(idx);
+    }
+
+    // KROK 1: Wytarowanie kanistra z resztkami po wlaniu poprzedniej porcji do schładzalnika
+    function tareSplitCanister(idx) {
+        tareSartoriusFromMes();
+        const statEl = document.getElementById('split_status_' + idx);
+        const acc = splitAccumulators[idx] || { portions: [], totalG: 0, neededG: 0 };
+        const needed = acc.neededG || 16000;
+        const rem = Math.max(0, Math.round(needed - acc.totalG));
+        const sug = Math.min(7000, rem > 0 ? rem : 7000);
+
+        if (statEl) {
+            statEl.innerHTML = `🟢 <strong>Pojemnik wytarowany (0.00 g)!</strong> Wszystkie resztki na ściankach zostały wyzerowane. Nalej nową partię (do <strong>7 litrów / 7 kg</strong>, sugerowane: ok. <strong>${sug} g</strong> — 500 g zapasu do limitu 7.5 kg), a następnie kliknij <strong>KROK 2</strong>.`;
+            statEl.style.color = '#15803d';
+            statEl.style.borderLeftColor = '#22c55e';
+            statEl.style.background = '#dcfce7';
+        }
+    }
+
+    // KROK 2: Zatwierdzenie nalanego płynu netto (partie do 7 litrów / 7 kg — zapas 500g do limitu 7.5 kg)
+    function addSplitPortion(idx, neededG) {
+        const valText = document.getElementById('sartoriusMixingWeight').innerText.replace(' g', '').trim();
+        const curG = Math.round(parseFloat(valText) || 0);
+
+        if (curG <= 50) {
+            alert('⚠️ Szalka wskazuje zbyt małą masę (<= 50 g)! Postaw pojemnik na wadze, wytaruj go (Krok 1) i nalej partię surowca.');
+            return;
+        }
+
+        if (curG > 7200) {
+            alert('🚨 UWAGA! Masa na szalce wynosi ' + curG + ' g (> 7200 g)! Maksymalny udźwig wagi Sartorius PMA7501 to 7500 g (zapas 500 g przy 7000 g). Zdejmij nadmiar cieczy, aby chronić wagę!');
+            return;
+        }
+
+        if (!splitAccumulators[idx]) {
+            splitAccumulators[idx] = { portions: [], totalG: 0, neededG: neededG };
+        saveTerminalState();
+        }
+        splitAccumulators[idx].neededG = neededG;
+
+        splitAccumulators[idx].portions.push(curG);
+        saveTerminalState();
+        splitAccumulators[idx].totalG += curG;
+
+        const total = splitAccumulators[idx].totalG;
+        const rem = Math.max(0, Math.round(neededG - total));
+        const nextSug = Math.min(7000, rem);
+
+        // Zaktualizuj widok Asystenta Ratalnego
+        const elAcc = document.getElementById('split_acc_' + idx);
+        const elRem = document.getElementById('split_rem_' + idx);
+        const elHist = document.getElementById('split_history_' + idx);
+        const statEl = document.getElementById('split_status_' + idx);
+        const inp = document.getElementById('input_' + idx);
+
+        if (elAcc) elAcc.innerText = total;
+        if (elRem) elRem.innerText = rem;
+        if (inp) inp.value = total;
+
+        const histStr = splitAccumulators[idx].portions.map((p, i) => `[Rata ${i+1}: ${p}g]`).join(' + ');
+        if (elHist) {
+            elHist.innerHTML = `<strong>Zarejestrowano (${splitAccumulators[idx].portions.length}):</strong> ${histStr} ➔ <strong>${total} g</strong>`;
+        }
+
+        if (total >= (neededG * 0.98)) {
+            confirmMaterial(idx);
+            if (statEl) {
+                statEl.innerHTML = `🎉 <strong>SUROWIEC W PEŁNI ODMIERZONY!</strong> Łącznie naważono: <strong>${total} g</strong> z ${neededG} g w ${splitAccumulators[idx].portions.length} ratach. Wlej ostatnią porcję do schładzalnika.`;
+                statEl.style.color = '#15803d';
+                statEl.style.borderLeftColor = '#22c55e';
+                statEl.style.background = '#dcfce7';
+            }
+            alert(`✅ SUKCES! Odmierzono cały wymagany surowiec: ${total} g / ${neededG} g (w ${splitAccumulators[idx].portions.length} ratach).\nWlej zawartość kanistra do schładzalnika mleka i przejdź do kolejnego kroku.`);
+        } else {
+            if (statEl) {
+                statEl.innerHTML = `⏳ <strong>Zapisano Ratę ${splitAccumulators[idx].portions.length}: +${curG} g!</strong> (Wlane łącznie: ${total} g / ${neededG} g, pozostało: ${rem} g).<br>` +
+                    `💡 <em>Jeśli nalałeś więcej niż planowano — nadmiar automatycznie odliczył się od całości! Nie odlewaj cieczy.</em><br>` +
+                    `👉 <strong>1. Zdejmij kanister i wlej płyn do schładzalnika mleka.</strong><br>` +
+                    `👉 <strong>2. Postaw ociekający kanister z powrotem na wagę i wciśnij klawisz TARE na wadze.</strong><br>` +
+                    `👉 <strong>3. Nalej kolejną porcję (sugerowane: ok. ${nextSug} g).</strong>`;
+                statEl.style.color = '#b45309';
+                statEl.style.borderLeftColor = '#f59e0b';
+                statEl.style.background = '#fef3c7';
+            }
+            alert(`✅ Zapisano Ratę ${splitAccumulators[idx].portions.length}: +${curG} g.\n` +
+                  `Łącznie odważono: ${total} g / ${neededG} g (Pozostało tylko: ${rem} g).\n\n` +
+                  `💡 UWAGA: Cały wlany płyn został odliczony od szarży — NIE ODLEWAJ NADMIARU!\n` +
+                  `W kolejnej racie po prostu nalejesz odpowiednio mniej.\n\n` +
+                  `👉 KROK DLA CIEBIE:\n` +
+                  `1. Wlej zawartość do schładzalnika mleka.\n` +
+                  `2. Postaw kanister na szalce i wciśnij klawisz TARE na wadze.\n` +
+                  `3. Nalej kolejną porcję (ok. ${nextSug} g).`);
+        }
+    }
+
+    // Resetowanie zarejestrowanych porcji dla danego surowca
+    function resetSplitPortions(idx, neededG) {
+        if (!confirm('Czy na pewno chcesz wyzerować zarejestrowane porcje tego surowca?')) return;
+        splitAccumulators[idx] = { portions: [], totalG: 0, neededG: neededG };
+        saveTerminalState();
+        const elAcc = document.getElementById('split_acc_' + idx);
+        const elRem = document.getElementById('split_rem_' + idx);
+        const elHist = document.getElementById('split_history_' + idx);
+        const statEl = document.getElementById('split_status_' + idx);
+        const inp = document.getElementById('input_' + idx);
+
+        if (elAcc) elAcc.innerText = '0';
+        if (elRem) elRem.innerText = Math.round(neededG);
+        if (elHist) elHist.innerText = 'Historia porcji: (Brak zarejestrowanych porcji)';
+        if (inp) inp.value = 0;
+        if (statEl) {
+            statEl.innerHTML = `👉 Postaw kanister na wadze Sartorius i kliknij <strong>KROK 1: Wytaruj Kanister z Resztkami</strong>.`;
+            statEl.style.color = '#0284c7';
+            statEl.style.borderLeftColor = '#0284c7';
+            statEl.style.background = '#f8fafc';
+        }
+    }
+
+    // Ciągłe odpytywanie wagi Sartorius PMA7501 i telemetrii dozownika (5 Hz)
+    let isSimulation = false;
+    let prevLiveWeight = 0.0;
+    setInterval(() => {
+        fetch('/api/dosing/status')
+            .then(r => r.json())
+            .then(data => {
+                const liveWt = (data.weight_g !== undefined) ? data.weight_g : data.current_weight_g;
+                if (data && liveWt !== undefined) {
+                    data.weight_g = liveWt;
+                    const wtNum = parseFloat(data.weight_g) || 0.0;
+                    const wtStr = wtNum.toFixed(1) + ' g';
+                    const elMix = document.getElementById('sartoriusMixingWeight');
+                    const alertBox = document.getElementById('sartoriusOverloadAlert');
+
+                    if (elMix) {
+                        elMix.innerText = wtStr;
+                        // Ochrona przeciążeniowa wagi Sartorius PMA7501 (max 7500g, ostrzeżenie od 7200g)
+                        if (wtNum >= 7200.0) {
+                            elMix.style.color = '#ef4444';
+                            if (alertBox) alertBox.style.display = 'block';
+                        } else {
+                            elMix.style.color = '#38bdf8';
+                            if (alertBox) alertBox.style.display = 'none';
+                        }
+                    }
+
+                    // Automatyczne wykrycie naciśnięcia fizycznego klawisza TARE na obudowie wagi Sartorius (spadek masy z >10g do ~0g)
+                    if (prevLiveWeight > 10.0 && wtNum <= 2.0 && wtNum >= -2.0) {
+                        Object.keys(splitAccumulators).forEach(k => {
+                            const acc = splitAccumulators[k];
+                            const statEl = document.getElementById('split_status_' + k);
+                            if (statEl && acc && acc.totalG < (acc.neededG * 0.98)) {
+                                const rem = Math.max(0, acc.neededG - acc.totalG);
+                                const sug = Math.min(7000, rem);
+                                statEl.innerHTML = `🟢 <strong>Wykryto wytarowanie klawiszem TARE na wadze (0.00 g)!</strong> Nalej nową partię (do <strong>7 L / 7 kg</strong>, sugerowane: ok. <strong>${sug} g</strong> — 500 g zapasu do limitu 7.5 kg), a następnie zatwierdź zielonym przyciskiem KROK 2.`;
+                                statEl.style.color = '#15803d';
+                                statEl.style.borderLeftColor = '#22c55e';
+                                statEl.style.background = '#dcfce7';
+                            }
+                        });
+                    }
+                    prevLiveWeight = wtNum;
+
+                    // W trybie rozlewu (Etap 2) aktualizuj wskaźniki na żywo gdy ESP32 jest podłączony
+                    if (data.connected && !isSimulation) {
+                        updateReadouts(wtNum, data.valve_pct || 0);
+                        if (data.state_text) {
+                            setSystemStatus(data.state_text, data.state_color || '#38bdf8');
+                        }
+                    }
+                }
+            })
+            .catch(() => {});
+    }, 200);
+
+    // 6. CAŁKOWITA OCHRONA PRZED UTRATĄ DANYCH (LOCAL STORAGE + SERVER SYNC)
+    function notifyServerBatchProgress(stepIdx, stepName, stage, timerEndTs, executionStateObj) {
+        try {
+            const payload = {
+                order_id: ORDER_ID,
+                step_idx: stepIdx,
+                step_name: stepName,
+                stage: stage || 1
+            };
+            if (timerEndTs) {
+                payload.timer = {
+                    end_ts: timerEndTs,
+                    step_idx: stepIdx,
+                    now_ts: Date.now()
+                };
+            }
+            if (executionStateObj) {
+                payload.execution_state = executionStateObj;
+            }
+            fetch('/api/production/batch_progress', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            }).catch(() => {});
+        } catch(e) {}
+    }
+
+    function saveTerminalState() {
+        try {
+            const confirmed = [];
+            document.querySelectorAll('.mat-checkbox').forEach((chk, i) => {
+                if (chk.checked) confirmed.push(i);
+            });
+
+            const inputs = {};
+            document.querySelectorAll('input[name^="actual_g_"]').forEach((inp, i) => {
+                inputs[i] = inp.value;
+            });
+
+            const cleanTimers = {};
+            for (const [k, v] of Object.entries(activeTimers)) {
+                cleanTimers[k] = {
+                    idx: v.idx,
+                    startTime: v.startTime,
+                    endTime: v.endTime,
+                    totalMinutes: v.totalMinutes
+                };
+            }
+
+            const stateObj = {
+                orderId: ORDER_ID,
+                confirmed: confirmed,
+                inputs: inputs,
+                split: (typeof splitAccumulators !== 'undefined') ? splitAccumulators : {},
+                timers: cleanTimers,
+                stage: currentStageNumber || 1,
+                updatedAt: Date.now()
+            };
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+            
+            // Zapis do serwera w tle
+            notifyServerBatchProgress(
+                confirmed.length > 0 ? confirmed[confirmed.length - 1] : 0,
+                'Stan zaktualizowany',
+                stateObj.stage,
+                null,
+                stateObj
+            );
+        } catch (e) {
+            console.warn('Błąd zapisu stanu:', e);
+        }
+    }
+
+    function loadTerminalState() {
+        try {
+            let savedState = null;
+            let serverState = null;
+            try {
+                const serverStr = '{{ execution_state|safe }}';
+                if (serverStr && serverStr !== '{}') {
+                    serverState = JSON.parse(serverStr);
+                }
+            } catch(e) {}
+
+            let localState = null;
+            const localData = localStorage.getItem(STORAGE_KEY);
+            if (localData) {
+                try { localState = JSON.parse(localData); } catch(e) {}
+            }
+
+            // Inteligentna synchronizacja: jeśli serwer posiada aktualniejsze dane (np. scalona szarża 105L), bierzemy serwer
+            if (serverState && localState) {
+                const serverTime = serverState.updatedAt || 0;
+                const localTime = localState.updatedAt || 0;
+                const serverConf = (serverState.confirmed || []).length;
+                const localConf = (localState.confirmed || []).length;
+                if (serverTime >= localTime || serverConf > localConf) {
+                    savedState = serverState;
+                } else {
+                    savedState = localState;
+                }
+            } else {
+                savedState = serverState || localState;
+            }
+
+            if (!savedState) return;
+
+            // 1. Przywróć wpisane wagi
+            if (savedState.inputs) {
+                for (const [idx, val] of Object.entries(savedState.inputs)) {
+                    const inp = document.getElementById('input_' + idx);
+                    if (inp && val !== undefined && val !== '') {
+                        inp.value = val;
+                    }
+                }
+            }
+
+            // 2. Przywróć stan asystenta ratalnego
+            if (savedState.split && typeof splitAccumulators !== 'undefined') {
+                for (const [idx, data] of Object.entries(savedState.split)) {
+                    if (data && data.portions && data.portions.length > 0) {
+                        splitAccumulators[idx] = data;
+                        const elAcc = document.getElementById('split_acc_' + idx);
+                        const elRem = document.getElementById('split_rem_' + idx);
+                        const elHist = document.getElementById('split_history_' + idx);
+                        const inp = document.getElementById('input_' + idx);
+
+                        if (elAcc) elAcc.innerText = data.totalG;
+                        if (elRem) elRem.innerText = Math.max(0, Math.round(data.neededG - data.totalG));
+                        if (inp) inp.value = data.totalG;
+
+                        const histStr = data.portions.map((p, i) => `[Rata ${i+1}: ${p}g]`).join(' + ');
+                        if (elHist) {
+                            elHist.innerHTML = `<strong>Zarejestrowano (${data.portions.length}):</strong> ${histStr} ➔ <strong>${data.totalG} g</strong>`;
+                        }
+                    }
+                }
+            }
+
+            // 3. Przywróć potwierdzone kroki
+            if (savedState.confirmed && Array.isArray(savedState.confirmed)) {
+                savedState.confirmed.forEach(idx => {
+                    const btn = document.getElementById('btn_' + idx);
+                    const card = document.getElementById('card_' + idx);
+                    const chk = document.getElementById('chk_' + idx);
+                    if (chk) chk.checked = true;
+                    if (btn) {
+                        btn.innerHTML = '✅ POTWIERDZONO KROK ' + (idx + 1);
+                        btn.style.background = '#4caf50';
+                        btn.style.color = 'white';
+                        btn.style.borderColor = '#388e3c';
+                    }
+                    const tBtn = document.getElementById('timer_btn_' + idx);
+                    if (tBtn) {
+                        tBtn.innerHTML = '✅ Wymieszano';
+                        tBtn.style.background = '#16a34a';
+                        tBtn.style.opacity = '0.7';
+                        tBtn.onclick = null;
+                    }
+                    if (card) {
+                        card.style.background = '#e8f5e9';
+                        card.style.borderColor = '#4caf50';
+                    }
+                });
+                checkAll();
+            }
+
+            // 4. Przywróć aktywne timery wg czasu rzeczywistego
+            if (savedState.timers) {
+                for (const [idxStr, tData] of Object.entries(savedState.timers)) {
+                    const idx = parseInt(idxStr);
+                    const now = Date.now();
+                    if (tData.endTime > now) {
+                        // Timer wciąż trwa! Wznów odliczanie
+                        activeTimers[idx] = {
+                            idx: idx,
+                            startTime: tData.startTime,
+                            endTime: tData.endTime,
+                            totalMinutes: tData.totalMinutes,
+                            timerInterval: setInterval(() => runTimerTick(idx), 1000)
+                        };
+                        runTimerTick(idx);
+                        requestScreenWakeLock();
+                    } else {
+                        // Timer minął podczas gdy telefon był wygaszony lub strona zamknięta!
+                        // Sprawdź czy krok nie został już wcześniej zatwierdzony
+                        const chk = document.getElementById('chk_' + idx);
+                        if (!chk || !chk.checked) {
+                            triggerUserDismissableAlarm(idx);
+                        }
+                    }
+                }
+            }
+
+            // 5. Przywróć etap jeśli był w etapie 2
+            if (savedState.stage === 2) {
+                switchStage(2);
+            }
+
+        } catch (err) {
+            console.warn('Błąd odzyskiwania stanu terminala:', err);
+        }
+    }
+
+    function showTerminalToast(msg, type) {
+        const toast = document.createElement('div');
+        toast.style.position = 'fixed';
+        toast.style.bottom = '20px';
+        toast.style.left = '50%';
+        toast.style.transform = 'translateX(-50%)';
+        toast.style.background = type === 'success' ? '#166534' : '#0284c7';
+        toast.style.color = '#fff';
+        toast.style.padding = '12px 24px';
+        toast.style.borderRadius = '8px';
+        toast.style.fontWeight = 'bold';
+        toast.style.fontSize = '14px';
+        toast.style.boxShadow = '0 6px 20px rgba(0,0,0,0.3)';
+        toast.style.zIndex = '999999';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => { toast.remove(); }, 4000);
+    }
+
+    function clearTerminalStorageOnFinalSave() {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch(e) {}
+    }
+
+    // Inicjalizacja przywracania stanu po załadowaniu DOM
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTerminalState();
+        requestScreenWakeLock();
+
+        // Podepnij zapisywanie stanu pod każde pole naważania
+        document.querySelectorAll('input[name^="actual_g_"]').forEach(inp => {
+            inp.addEventListener('input', () => saveTerminalState());
+            inp.addEventListener('change', () => saveTerminalState());
+        });
+    });
+
+
+    // =====================================================================
+    // SYNCHRONIZACJA DEKLARACJI ROZLEWU Z BAZĄ WMS
+    // =====================================================================
+    function syncBottlingDeclaration(type, val) {
+        val = parseInt(val) || 0;
+        if (val < 0) val = 0;
+
+        if (type === '50ml') {
+            document.getElementById('bottled_50ml').value = val;
+            bottledCounts['50ml'] = val;
+            document.getElementById('vol_decl_50ml').innerText = (val * 0.05).toFixed(2);
+        } else if (type === '400ml') {
+            document.getElementById('bottled_400ml').value = val;
+            bottledCounts['400ml'] = val;
+            document.getElementById('vol_decl_400ml').innerText = (val * 0.4).toFixed(1);
+            const dEl = document.getElementById('done_400ml');
+            if (dEl) dEl.innerText = val;
+        } else if (type === '1l' || type === '1L') {
+            document.getElementById('bottled_1l').value = val;
+            bottledCounts['1L'] = val;
+            document.getElementById('vol_decl_1l').innerText = (val * 1.0).toFixed(1);
+            const dEl = document.getElementById('done_1L');
+            if (dEl) dEl.innerText = val;
+        } else if (type === '5l' || type === '5L') {
+            document.getElementById('bottled_5l').value = val;
+            bottledCounts['5L'] = val;
+            document.getElementById('vol_decl_5l').innerText = (val * 5.0).toFixed(1);
+            const dEl = document.getElementById('done_5L');
+            if (dEl) dEl.innerText = val;
+        } else if (type === '20l' || type === '20L') {
+            document.getElementById('bottled_20l').value = val;
+            bottledCounts['20L'] = val;
+            document.getElementById('vol_decl_20l').innerText = (val * 20.0).toFixed(1);
+            const dEl = document.getElementById('done_20L');
+            if (dEl) dEl.innerText = val;
+        }
+
+        const totalL = (
+            (bottledCounts['50ml'] || 0) * 0.05 +
+            (bottledCounts['400ml'] || 0) * 0.40 +
+            (bottledCounts['1L'] || 0) * 1.00 +
+            (bottledCounts['5L'] || 0) * 5.00 +
+            (bottledCounts['20L'] || 0) * 20.00
+        );
+
+        const caps = (bottledCounts['1L'] || 0) + (bottledCounts['5L'] || 0);
+        const capsEl = document.getElementById('declCapsTotal');
+        if (capsEl) capsEl.innerText = caps;
+
+        const totalLEl = document.getElementById('declLitersBottled');
+        if (totalLEl) totalLEl.innerText = totalL.toFixed(1);
+
+        const rem = Math.max(0, parseFloat('{{ target_qty }}' || 0) - totalL);
+        const remEl = document.getElementById('declLitersRemaining');
+        if (remEl) remEl.innerText = rem.toFixed(1);
+
+        const litBottledTop = document.getElementById('litersBottledTotal');
+        if (litBottledTop) litBottledTop.innerText = totalL.toFixed(1);
+        const litRemTop = document.getElementById('litersRemainingTotal');
+        if (litRemTop) litRemTop.innerText = rem.toFixed(1);
+    }
+
+</script>
+{% endblock %}

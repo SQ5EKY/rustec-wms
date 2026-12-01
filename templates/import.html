@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>📁 Import Danych</h2>
+
+<div style="display: flex; gap: 20px;">
+    <!-- Import CSV / XML -->
+    <div class="card form-card" style="flex: 1;">
+        <h3>Faktura Cyfrowa / Lista CSV</h3>
+        <p style="font-size: 13px; color: #aaa; margin-bottom: 20px;">Wgraj plik zapisany z KSeF lub maila. Obsługujemy listy <strong>.CSV</strong> oraz faktury cyfrowe <strong>.XML i .HTML (KSeF)</strong>.</p>
+        
+        <form method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Biała Lista Dostawców (Tylko dla faktur KSeF XML/HTML):</label>
+                <input type="text" name="allowed_nips" placeholder="Np. 1234567890, 0987654321..." style="padding: 10px; background: #222; border: 1px dashed #555; width: 100%; margin-bottom: 10px;" title="Pozostaw puste, by wczytywać wszystkie faktury. Wpisz numery NIP po przecinku by filtrować.">
+            </div>
+            <div class="form-group">
+                <label>Wybierz plik z dysku (.csv, .xml lub .html):</label>
+                <input type="file" name="file" accept=".csv,.xml,.html,.htm" required style="padding: 10px; background: #222; border: 1px dashed #555; width: 100%;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="background-color: #ff5e00; width: 100%;">Zaczytaj Dokument</button>
+        </form>
+    </div>
+
+    <!-- Bezpośrednia integracja KSeF (API) -->
+    <div class="card form-card" style="flex: 1; border: 2px solid #28a745;">
+        <h3>🔗 Bezpośrednie połączenie KSeF (API)</h3>
+        <p style="font-size: 13px; color: #aaa; margin-bottom: 20px;">Pobieraj faktury prosto z serwerów Ministerstwa Finansów (MF), bez pobierania załączników z maila.</p>
+        
+        <div class="form-group">
+            <label>Token Autoryzacyjny API (Z portalu podatnika):</label>
+            <input type="password" placeholder="Wklej token API z KSeF..." style="padding: 10px; background: #222; border: 1px solid #555; width: 100%; color: #fff;">
+        </div>
+        <div class="form-group">
+            <label>Zezwoleni Dostawcy (Tylko te numery NIP trafią na magazyn):</label>
+            <input type="text" placeholder="Np. 1234567890, 0987654321..." style="padding: 10px; background: #222; border: 1px solid #555; width: 100%; color: #fff;" title="Pozostaw puste, by pobierać wszystkie">
+            <p style="font-size: 11px; color: #888; margin-top: 5px;">Zapobiegnie to przypadkowemu importowaniu faktur za prąd, internet czy artykuły biurowe.</p>
+        </div>
+        <button type="button" class="btn btn-primary" style="background-color: #28a745; width: 100%;" onclick="alert('Architektura jest gotowa! Aby to uruchomić w produkcji, system musi zostać uwierzytelniony w API Ministerstwa Finansów (ksef.mf.gov.pl) przy użyciu certyfikatów kryptograficznych. Po spięciu, faktury same będą wpadać na magazyn.')">Pobierz nowe faktury z chmury KSeF</button>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Kalkulator Palet - {{ item_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        // Load theme from localStorage on start
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-theme');
+            document.body.classList.add('light-theme');
+        }
+    </script>
+</head>
+<body style="padding: 20px;">
+    <h2>📦 Generator Etykiet Paletowych</h2>
+    <p>Towar: <strong>{{ item_name }}</strong></p>
+    
+    <div class="card form-card" style="max-width: 500px; margin-top: 20px;">
+        <form action="{{ url_for('paletyzacja', item_name=item_name) }}" method="POST">
+            <div class="form-group">
+                <label for="total_qty">Całkowita ilość wyprodukowanego towaru (sztuki/litry/kg):</label>
+                <input type="number" id="total_qty" name="total_qty" min="1" value="1000" required>
+            </div>
+            <div class="form-group">
+                <label for="qty_per_pack">Ilość towaru w jednym opakowaniu (kartonie/zgrzewce):</label>
+                <input type="number" id="qty_per_pack" name="qty_per_pack" min="1" value="50" required>
+            </div>
+            <div class="form-group">
+                <label for="packs_per_pallet">Ilość opakowań na jednej palecie:</label>
+                <input type="number" id="packs_per_pallet" name="packs_per_pallet" min="1" value="10" required>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary" style="background-color: #28a745;">Generuj Kody Kreskowe</button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="background-color: #6c757d; text-decoration: none; text-align: center;">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

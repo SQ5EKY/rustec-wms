@@ -1,0 +1,351 @@
+<!-- KARTA RAPORTOWANIA / KSIĘGOWANIA ROZLEWU BUTELEK (MANUALNE + API MODUŁU AUTORSKIEGO) -->
+<div class="card" style="grid-column: 1 / -1; border-color: #0284c7; border-top: 4px solid #0284c7; background: #ffffff; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.1); margin-bottom: 22px; border-radius: 10px;">
+    <!-- Nagłówek Sekcji -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <h3 style="color: #0284c7; font-size: 16px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 20px;">💧</span> Stanowisko Rozlewnicze: Raportowanie i Księgowanie Butelek
+            </h3>
+            <div style="font-size: 12px; color: #64748b; margin-top: 3px;">
+                Wprowadź ilość rozlanych butelek (np. <strong>4x 5L</strong>, <strong>30x 1L</strong>) • Płyn schodzi z aktywnej szarży lub bufora • Automatyczne zdjęcie opakowań i nakrętek 38mm
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <span style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px;">
+                ✍️ Tryb Manualny (Aktywny)
+            </span>
+            <span style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px;" title="REST API gotowe na podłączenie sterownika ESP32/PLC">
+                🟢 API Modułu Autorskiego
+            </span>
+            <button type="button" onclick="toggleBottlingApiModal()" class="btn" style="background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 6px; cursor: pointer;">
+                🔌 Kod & API Modułu
+            </button>
+        </div>
+    </div>
+
+    <!-- Pasek kontekstowy aktywnej szarży w reaktorze -->
+    {% set active_b = pending_orders|selectattr('status', 'equalto', 'W trakcie')|first if pending_orders else None %}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid {% if active_b %}#ff6b00{% else %}#0284c7{% endif %}; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 22px;">🛢️</span>
+            <div>
+                {% if active_b %}
+                <div style="font-weight: 800; color: #0f172a; font-size: 14px;">
+                    Aktywna Szarża w Reaktorze 500L: 
+                    <span style="color: #ea580c; background: #fff7ed; padding: 2px 8px; border-radius: 4px; border: 1px solid #fed7aa;">
+                        Szarża #{{ active_b.id }} ({{ active_b.target_qty }} L wsad)
+                    </span>
+                </div>
+                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                    Rozpoczęta: {{ active_b.started_at or active_b.created_at }} przez: {{ active_b.started_by or 'Produkcja' }} • Płyn schodzi w pierwszej kolejności z tego wsadu
+                </div>
+                {% else %}
+                <div style="font-weight: 700; color: #334155; font-size: 13px;">
+                    Reaktor 500L: Brak szarży w toku (czysty/oczekujący)
+                </div>
+                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                    Płyn do rozlewu zostanie automatycznie pobrany z zapasu luzem w <strong>Produkcja - Bufor / Magazyn Główny</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Dzisiejszy rozlew łącznie:</div>
+            <div style="font-size: 13px; font-weight: 800; color: #0284c7; margin-top: 2px;">
+                <span style="background: #e0f2fe; padding: 2px 6px; border-radius: 4px;">{{ bottling_state.today_bottled['1L'] if (bottling_state and bottling_state.today_bottled) else 0 }}x 1L</span>
+                <span style="background: #e0f2fe; padding: 2px 6px; border-radius: 4px; margin-left: 4px;">{{ bottling_state.today_bottled['5L'] if (bottling_state and bottling_state.today_bottled) else 0 }}x 5L</span>
+                <span style="color: #0369a1; margin-left: 6px;">({{ bottling_state.today_bottled.liters_total if (bottling_state and bottling_state.today_bottled) else 0.0 }} L)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formularz Księgowania Rozlewu -->
+    <form action="{{ url_for('ksieguj_rozlew') }}" method="POST" id="bottlingForm" onsubmit="return confirmBottlingSubmit()">
+        {% if active_b %}
+        <input type="hidden" name="batch_id" value="{{ active_b.id }}">
+        {% endif %}
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <!-- KAFEL: KANISTRY 5L -->
+            <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 16px; text-align: center; box-shadow: 0 2px 6px rgba(22, 101, 52, 0.05);">
+                <div style="font-weight: 800; color: #166534; font-size: 15px; margin-bottom: 3px;">KANISTRY 5 LITRÓW</div>
+                <div style="font-size: 11px; color: #15803d; font-weight: 700; text-transform: uppercase; margin-bottom: 12px;">5.0 L / szt • Nakrętka 38mm</div>
+                
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px;">
+                    <button type="button" onclick="adjustBottlingInput('qty_5l', -1)" style="background: #dcfce7; color: #166534; font-size: 20px; font-weight: 900; width: 42px; height: 42px; border: 1px solid #86efac; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">-</button>
+                    <input type="number" id="qty_5l" name="qty_5l" value="0" min="0" max="1000" oninput="updateBottlingCalculations()" style="width: 84px; height: 42px; text-align: center; font-size: 22px; font-weight: 800; border: 2px solid #22c55e; border-radius: 6px; color: #14532d; background: #ffffff;">
+                    <button type="button" onclick="adjustBottlingInput('qty_5l', 1)" style="background: #dcfce7; color: #166534; font-size: 20px; font-weight: 900; width: 42px; height: 42px; border: 1px solid #86efac; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">+</button>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" onclick="setBottlingInput('qty_5l', 1)" style="background: #ffffff; border: 1px solid #86efac; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #166534; font-weight: 700;">+1 szt</button>
+                    <button type="button" onclick="setBottlingInput('qty_5l', 4)" style="background: #ffffff; border: 1px solid #86efac; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #166534; font-weight: 700;">+4 szt (20L)</button>
+                    <button type="button" onclick="setBottlingInput('qty_5l', 10)" style="background: #ffffff; border: 1px solid #86efac; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #166534; font-weight: 700;">+10 szt (50L)</button>
+                </div>
+            </div>
+
+            <!-- KAFEL: BUTELKI 1L -->
+            <div style="background: #eff6ff; border: 2px solid #93c5fd; border-radius: 8px; padding: 16px; text-align: center; box-shadow: 0 2px 6px rgba(30, 64, 175, 0.05);">
+                <div style="font-weight: 800; color: #1e40af; font-size: 15px; margin-bottom: 3px;">BUTELKI 1 LITR</div>
+                <div style="font-size: 11px; color: #2563eb; font-weight: 700; text-transform: uppercase; margin-bottom: 12px;">1.0 L / szt • Nakrętka 38mm</div>
+
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px;">
+                    <button type="button" onclick="adjustBottlingInput('qty_1l', -1)" style="background: #dbeafe; color: #1e40af; font-size: 20px; font-weight: 900; width: 42px; height: 42px; border: 1px solid #93c5fd; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">-</button>
+                    <input type="number" id="qty_1l" name="qty_1l" value="0" min="0" max="1000" oninput="updateBottlingCalculations()" style="width: 84px; height: 42px; text-align: center; font-size: 22px; font-weight: 800; border: 2px solid #3b82f6; border-radius: 6px; color: #1e3a8a; background: #ffffff;">
+                    <button type="button" onclick="adjustBottlingInput('qty_1l', 1)" style="background: #dbeafe; color: #1e40af; font-size: 20px; font-weight: 900; width: 42px; height: 42px; border: 1px solid #93c5fd; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">+</button>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" onclick="setBottlingInput('qty_1l', 5)" style="background: #ffffff; border: 1px solid #93c5fd; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #1e40af; font-weight: 700;">+5 szt</button>
+                    <button type="button" onclick="setBottlingInput('qty_1l', 10)" style="background: #ffffff; border: 1px solid #93c5fd; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #1e40af; font-weight: 700;">+10 szt</button>
+                    <button type="button" onclick="setBottlingInput('qty_1l', 30)" style="background: #ffffff; border: 1px solid #93c5fd; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; color: #1e40af; font-weight: 700;">+30 szt (30L)</button>
+                </div>
+            </div>
+
+            <!-- KAFEL: INNE POJEMNOŚCI -->
+            <div style="background: #faf5ff; border: 2px solid #d8b4fe; border-radius: 8px; padding: 16px; text-align: center;">
+                <div style="font-weight: 800; color: #6b21a8; font-size: 15px; margin-bottom: 3px;">KANISTER 20L / 400ML / 50ML</div>
+                <div style="font-size: 11px; color: #9333ea; font-weight: 700; text-transform: uppercase; margin-bottom: 12px;">Inne wersje opakowań</div>
+
+                <div style="display: flex; justify-content: space-around; align-items: center; margin-bottom: 8px;">
+                    <div style="text-align: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #6b21a8; display: block;">20L (Kan.):</span>
+                        <input type="number" id="qty_20l" name="qty_20l" value="0" min="0" max="100" oninput="updateBottlingCalculations()" style="width: 58px; height: 34px; text-align: center; font-size: 16px; font-weight: 700; border: 1px solid #c084fc; border-radius: 4px;">
+                    </div>
+                    <div style="text-align: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #6b21a8; display: block;">400ml:</span>
+                        <input type="number" id="qty_400ml" name="qty_400ml" value="0" min="0" max="500" oninput="updateBottlingCalculations()" style="width: 58px; height: 34px; text-align: center; font-size: 16px; font-weight: 700; border: 1px solid #c084fc; border-radius: 4px;">
+                    </div>
+                    <div style="text-align: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: #6b21a8; display: block;">50ml (Próbka):</span>
+                        <input type="number" id="qty_50ml" name="qty_50ml" value="0" min="0" max="500" oninput="updateBottlingCalculations()" style="width: 58px; height: 34px; text-align: center; font-size: 16px; font-weight: 700; border: 1px solid #c084fc; border-radius: 4px;">
+                    </div>
+                </div>
+                <div style="font-size: 11px; color: #7e22ce; margin-top: 4px;">Dozowanie opcjonalne / specjalne</div>
+            </div>
+        </div>
+
+        <!-- KALKULACJA NA ŻYWO (LIVE JAVASCRIPT PREVIEW) -->
+        <div id="bottlingSummaryBox" style="background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                <div style="font-size: 14px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                    <span>🧪</span> Objętość płynu do zdjęcia: 
+                    <span id="sumTotalLiters" style="font-size: 22px; font-weight: 900; color: #0284c7; background: #e0f2fe; padding: 2px 10px; border-radius: 6px; border: 1px solid #bae6fd;">
+                        0.0 L
+                    </span>
+                </div>
+                <div style="font-size: 13px; font-weight: 800; color: #dc2626; display: flex; align-items: center; gap: 6px;">
+                    <span>🔴</span> Nakrętki 38mm (DIN): <span id="sumCapsNeeded" style="background: #fee2e2; padding: 2px 8px; border-radius: 6px; border: 1px solid #fecaca;">0 szt.</span>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; font-size: 12px;">
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px;">
+                    <div style="font-weight: 800; color: #334155; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        <span>🛢️</span> Rozliczenie źródła płynu:
+                    </div>
+                    <div id="sumLiquidSource" style="color: #64748b; line-height: 1.5;">
+                        Wpisz ilości butelek powyżej, aby zobaczyć dokładne źródło pobrania płynu.
+                    </div>
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px;">
+                    <div style="font-weight: 800; color: #334155; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        <span>📦</span> Automatyczne ruchy magazynowe:
+                    </div>
+                    <div id="sumStockMoves" style="color: #64748b; line-height: 1.5;">
+                        Puste butelki/kanistry oraz nakrętki zostaną zdjęte, a wyroby gotowe dodane na Magazyn Główny.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRZYCISKI AKCJI -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <button type="button" onclick="resetBottlingInputs()" class="btn" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-weight: 700; padding: 10px 20px; border-radius: 6px; cursor: pointer;">
+                ↺ Wyczyść Pola
+            </button>
+            <button type="submit" id="btnSubmitBottling" class="btn" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; border: none; font-size: 16px; font-weight: 800; padding: 12px 32px; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);">
+                ✓ Zaksięguj Rozlew na Magazyn
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- MODAL DOKUMENTACJI API AUTORSKIEGO MODUŁU ROZLEWNICZEGO -->
+<div id="bottlingApiModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #ffffff; border-radius: 12px; max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 2px solid #0284c7;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
+            <h3 style="margin: 0; color: #0284c7; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                <span>🔌</span> Dokumentacja REST API dla Tworzonego Modułu Rozlewniczego Rustec
+            </h3>
+            <button type="button" onclick="toggleBottlingApiModal()" style="background: none; border: none; font-size: 26px; cursor: pointer; color: #64748b; line-height: 1;">&times;</button>
+        </div>
+
+        <div style="font-size: 13px; color: #334155; line-height: 1.6;">
+            <p style="margin-top: 0;">
+                System WMS Rustec jest od razu przystosowany do integracji z <strong>autorskim modułem rozlewniczym</strong> (sterownikiem ESP32, PLC Siemens/WAGO, Raspberry Pi lub Arduino). Po zakończeniu nalewania sterownik wysyła standardowy request HTTP POST JSON do serwera WMS:
+            </p>
+
+            <div style="background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 12px; margin: 12px 0;">
+                <span style="color: #4ade80; font-weight: 800;">POST</span> http://wms.rustec.pl/api/bottling/record<br>
+                <span style="color: #94a3b8;">(lub lokalnie w sieci LAN: http://192.168.1.X:5001/api/bottling/record)</span><br>
+                <span style="color: #cbd5e1;">Content-Type: application/json</span><br><br>
+                {<br>
+                &nbsp;&nbsp;<span style="color: #f472b6;">"station_id"</span>: <span style="color: #fde047;">"MODUL-ROZLEW-01"</span>,<br>
+                &nbsp;&nbsp;<span style="color: #f472b6;">"operator"</span>: <span style="color: #fde047;">"Automat Rozlewniczy Rustec"</span>,<br>
+                &nbsp;&nbsp;<span style="color: #f472b6;">"containers"</span>: {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #f472b6;">"5L"</span>: 4,<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span style="color: #f472b6;">"1L"</span>: 30<br>
+                &nbsp;&nbsp;}<br>
+                }
+            </div>
+
+            <h4 style="margin: 16px 0 8px 0; color: #0f172a; font-size: 14px;">Gotowy fragment kodu w C++ dla sterownika ESP32 (Arduino IDE / PlatformIO):</h4>
+            <div style="background: #1e293b; color: #f8fafc; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 11px; white-space: pre-wrap; max-height: 240px; overflow-y: auto; line-height: 1.5;">
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;ArduinoJson.h&gt;
+
+const char* wmsServer = "http://192.168.1.100:5001/api/bottling/record";
+
+void raportujRozlewDoWMS(int ilosc5L, int ilosc1L) {
+    if (WiFi.status() == WL_CONNECTED) {
+        HTTPClient http;
+        http.begin(wmsServer);
+        http.addHeader("Content-Type", "application/json");
+
+        StaticJsonDocument&lt;256&gt; doc;
+        doc["station_id"] = "MODUL-ROZLEW-01";
+        doc["operator"] = "Modul Rozlewniczy ESP32";
+        JsonObject c = doc.createNestedObject("containers");
+        c["5L"] = ilosc5L;
+        c["1L"] = ilosc1L;
+
+        String jsonBody;
+        serializeJson(doc, jsonBody);
+        
+        int httpCode = http.POST(jsonBody);
+        if (httpCode &gt; 0) {
+            String response = http.getString();
+            Serial.printf("[WMS] Sukces! Kod HTTP: %d, odp: %s\\n", httpCode, response.c_str());
+        } else {
+            Serial.printf("[WMS] Blad polaczenia: %s\\n", http.errorToString(httpCode).c_str());
+        }
+        http.end();
+    }
+}
+            </div>
+
+            <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 12px; margin-top: 14px; font-size: 12px; color: #166534;">
+                <strong>💡 Co dzieje się po wysłaniu sygnału?</strong><br>
+                Serwer natychmiast sprawdza stan aktywnej szarży 500L w reaktorze, zmniejsza ilość płynu w szarży (lub buforze po jej skończeniu), zdejmuje butelki i nakrętki oraz dodaje gotowe wyroby na Magazyn Główny.
+            </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 20px;">
+            <button type="button" onclick="toggleBottlingApiModal()" class="btn" style="background: #0284c7; color: #ffffff; border: none; font-weight: 700; padding: 10px 24px; border-radius: 6px; cursor: pointer;">
+                Zamknij Okno
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+var activeBatchVolume = {{ (active_b.target_qty if active_b else 0.0)|float }};
+
+function adjustBottlingInput(id, delta) {
+    var inp = document.getElementById(id);
+    if (!inp) return;
+    var val = parseInt(inp.value) || 0;
+    val = Math.max(0, val + delta);
+    inp.value = val;
+    updateBottlingCalculations();
+}
+
+function setBottlingInput(id, addVal) {
+    var inp = document.getElementById(id);
+    if (!inp) return;
+    var val = parseInt(inp.value) || 0;
+    inp.value = val + addVal;
+    updateBottlingCalculations();
+}
+
+function resetBottlingInputs() {
+    ['qty_5l', 'qty_1l', 'qty_20l', 'qty_400ml', 'qty_50ml'].forEach(function(id) {
+        var inp = document.getElementById(id);
+        if (inp) inp.value = 0;
+    });
+    updateBottlingCalculations();
+}
+
+function updateBottlingCalculations() {
+    var q5 = parseInt(document.getElementById('qty_5l') ? document.getElementById('qty_5l').value : 0) || 0;
+    var q1 = parseInt(document.getElementById('qty_1l') ? document.getElementById('qty_1l').value : 0) || 0;
+    var q20 = parseInt(document.getElementById('qty_20l') ? document.getElementById('qty_20l').value : 0) || 0;
+    var q400 = parseInt(document.getElementById('qty_400ml') ? document.getElementById('qty_400ml').value : 0) || 0;
+    var q50 = parseInt(document.getElementById('qty_50ml') ? document.getElementById('qty_50ml').value : 0) || 0;
+
+    var totalLiters = (q5 * 5.0) + (q1 * 1.0) + (q20 * 20.0) + (q400 * 0.4) + (q50 * 0.05);
+    totalLiters = Math.round(totalLiters * 100) / 100;
+
+    var caps = q5 + q1;
+
+    var sumLitEl = document.getElementById('sumTotalLiters');
+    if (sumLitEl) sumLitEl.innerText = totalLiters.toFixed(1) + " L";
+
+    var capsEl = document.getElementById('sumCapsNeeded');
+    if (capsEl) capsEl.innerText = caps + " szt.";
+
+    var liqSrcEl = document.getElementById('sumLiquidSource');
+    if (liqSrcEl) {
+        if (totalLiters === 0) {
+            liqSrcEl.innerHTML = '<span style="color:#94a3b8;">Wpisz ilości powyżej...</span>';
+        } else if (activeBatchVolume > 0) {
+            if (totalLiters <= activeBatchVolume) {
+                var remaining = Math.round((activeBatchVolume - totalLiters) * 10) / 10;
+                liqSrcEl.innerHTML = '<span style="color:#16a34a; font-weight:800;">✓ Całość z Aktywnej Szarży:</span> pobrane <strong>' + totalLiters.toFixed(1) + ' L</strong>. W reaktorze pozostanie: <strong style="color:#ea580c;">' + remaining.toFixed(1) + ' L</strong>.';
+            } else {
+                var excess = Math.round((totalLiters - activeBatchVolume) * 10) / 10;
+                liqSrcEl.innerHTML = '<span style="color:#ea580c; font-weight:800;">⚠️ Wyczerpie szarżę (' + activeBatchVolume.toFixed(1) + 'L)</span>. Pozostałe <strong style="color:#dc2626;">' + excess.toFixed(1) + ' L</strong> zostanie pobrane z Magazynu Płynu Luzem (Produkcja - Bufor).';
+            }
+        } else {
+            liqSrcEl.innerHTML = '<span style="color:#0284c7; font-weight:800;">Brak aktywnej szarży w reaktorze:</span> Całe <strong>' + totalLiters.toFixed(1) + ' L</strong> zostanie pobrane z magazynu buforowego płynu gotowego.';
+        }
+    }
+
+    var stockMovesEl = document.getElementById('sumStockMoves');
+    if (stockMovesEl) {
+        if (totalLiters === 0) {
+            stockMovesEl.innerHTML = '<span style="color:#94a3b8;">Brak zadeklarowanych ilości.</span>';
+        } else {
+            var parts = [];
+            if (q5 > 0) parts.push("<span style='color:#dc2626;'>-" + q5 + "x</span> KANISTER 5L N CZARNY, <span style='color:#16a34a;'>+" + q5 + "x</span> Rustec 5L");
+            if (q1 > 0) parts.push("<span style='color:#dc2626;'>-" + q1 + "x</span> BUTELKA 1L KAS CZARNA, <span style='color:#16a34a;'>+" + q1 + "x</span> Rustec 1L");
+            if (caps > 0) parts.push("<span style='color:#dc2626;'>-" + caps + "x</span> NAKRĘTKA 38 CZERWONA (38mm DIN)");
+            if (q20 > 0) parts.push("<span style='color:#dc2626;'>-" + q20 + "x</span> Kanister 20L, <span style='color:#16a34a;'>+" + q20 + "x</span> Rustec 20L");
+            stockMovesEl.innerHTML = parts.join('<br>');
+        }
+    }
+}
+
+function confirmBottlingSubmit() {
+    var q5 = parseInt(document.getElementById('qty_5l') ? document.getElementById('qty_5l').value : 0) || 0;
+    var q1 = parseInt(document.getElementById('qty_1l') ? document.getElementById('qty_1l').value : 0) || 0;
+    var q20 = parseInt(document.getElementById('qty_20l') ? document.getElementById('qty_20l').value : 0) || 0;
+    var q400 = parseInt(document.getElementById('qty_400ml') ? document.getElementById('qty_400ml').value : 0) || 0;
+    var q50 = parseInt(document.getElementById('qty_50ml') ? document.getElementById('qty_50ml').value : 0) || 0;
+    var totalLiters = (q5 * 5.0) + (q1 * 1.0) + (q20 * 20.0) + (q400 * 0.4) + (q50 * 0.05);
+
+    if (totalLiters <= 0) {
+        alert("Podaj co najmniej jedną nalaną butelkę lub kanister.");
+        return false;
+    }
+    return confirm("Czy na pewno chcesz zaksięgować rozlew " + totalLiters.toFixed(1) + " L płynu do Magazynu?");
+}
+
+function toggleBottlingApiModal() {
+    var m = document.getElementById('bottlingApiModal');
+    if (m) m.style.display = (m.style.display === 'flex' || m.style.display === 'block') ? 'none' : 'flex';
+}
+</script>

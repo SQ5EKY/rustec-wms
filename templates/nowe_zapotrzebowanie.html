@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 20px auto; padding: 30px; border-top: 3px solid #d32f2f;">
+    <h2 style="color: #c62828; margin-top: 0;">🛒 Zgłoś Zapotrzebowanie (Brak Towaru)</h2>
+    <p style="color: #666; font-size: 13px;">Wypełnij formularz, aby zgłosić Szefowi potrzebę zamówienia surowca, którego kończy się zapas. Szef otrzyma powiadomienie na swoim pulpicie.</p>
+    
+    <form action="{{ url_for('nowe_zapotrzebowanie') }}" method="POST" style="margin-top: 20px;">
+        <div class="form-group">
+            <label style="font-weight: bold;">Nazwa brakującego towaru (wybierz z listy)</label>
+            <input type="text" name="item_name" list="item-list" required autocomplete="off" placeholder="Zacznij wpisywać..." style="padding: 10px; font-size: 14px;">
+            <datalist id="item-list">
+                {% for item in items %}
+                    <option value="{{ item.name }}">
+                {% endfor %}
+            </datalist>
+        </div>
+        
+        <div class="form-group" style="margin-top: 15px;">
+            <label>Ilość do zamówienia (Opcjonalnie)</label>
+            <input type="text" name="requested_qty" placeholder="np. 2 beczki, 400 kg, 1 paleta" style="padding: 10px; font-size: 14px;">
+        </div>
+        
+        <div class="form-group" style="margin-top: 15px;">
+            <label>Dodatkowe uwagi dla Szefa (Opcjonalnie)</label>
+            <textarea name="notes" rows="3" placeholder="np. PILNE! Zostało nam tylko na jedną szarżę." style="padding: 10px; font-size: 14px; width: 100%; border: 1px solid #ccc; border-radius: 4px;"></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 30px; font-size: 16px; padding: 15px; background: #d32f2f; border: none;">Wyślij Zapotrzebowanie</button>
+    </form>
+</div>
+{% endblock %}

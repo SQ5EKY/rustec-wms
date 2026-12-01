@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Zlecenie Produkcyjne - {{ batch_id }}</title>
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body { font-family: Arial, sans-serif; background: #fff; color: #000; margin: 0; padding: 0; }
+        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+        .header h1 { font-size: 28px; margin: 0; text-transform: uppercase; }
+        .header h2 { font-size: 16px; margin: 5px 0 0 0; color: #555; }
+        
+        .barcode { text-align: center; font-family: 'Courier New', Courier, monospace; font-size: 30px; letter-spacing: -2px; transform: scale(1, 2); margin: 30px 0; }
+        
+        .section { margin-bottom: 30px; }
+        .section-title { font-size: 18px; font-weight: bold; background: #eee; padding: 5px; border: 1px solid #ccc; margin-bottom: 10px; }
+        
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .data-table th, .data-table td { border: 1px solid #000; padding: 8px; text-align: left; }
+        .data-table th { background: #f9f9f9; }
+        
+        .instruction-box { border: 2px dashed #000; padding: 15px; font-size: 14px; min-height: 100px; }
+        
+        .signatures { display: flex; justify-content: space-between; margin-top: 50px; }
+        .sig-line { border-top: 1px solid #000; width: 40%; text-align: center; padding-top: 5px; font-size: 12px; }
+        
+        @media print {
+            .no-print { display: none; }
+        }
+        .controls { background: #333; color: white; padding: 15px; text-align: center; }
+        .controls button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #ff5e00; color: white; border: none; font-weight: bold; margin: 0 10px; }
+    </style>
+</head>
+<body>
+    <div class="controls no-print">
+        <button onclick="window.print()">🖨️ Drukuj Kartę Produkcyjną</button>
+        <button onclick="window.location.href='{{ url_for('dashboard') }}'" style="background: #555;">Wróć do Pulpitu</button>
+        <p style="margin-top: 10px;">Zlecenie zostało zarejestrowane. Surowce zeszły z magazynu głównego.</p>
+    </div>
+
+    <div class="header">
+        <h1>RUSTEC WMS - Karta Produkcyjna</h1>
+        <h2>ZLEC-{{ batch_id }} | Data: {{ date }}</h2>
+    </div>
+
+    <div class="barcode">||| |||| ||| ||| ||</div>
+    <div style="text-align: center; font-family: monospace; margin-top: -10px; margin-bottom: 30px;">ZLEC-{{ batch_id }}</div>
+
+    <div class="section">
+        <div class="section-title">CEL PRODUKCJI (Magazyn Docelowy: "Produkcja - Bufor")</div>
+        <table class="data-table">
+            <tr>
+                <th style="width: 70%;">Nazwa Gotowego Produktu</th>
+                <th>Ilość do wyprodukowania</th>
+            </tr>
+            <tr>
+                <td style="font-size: 20px; font-weight: bold; color: #ff5e00;">{{ product_name }}</td>
+                <td style="font-size: 20px; font-weight: bold; text-align: center;">{{ target_qty }} jednostek</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">LISTA POBRAŃ SUROWCA (Wydano z "Magazyn Główny")</div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Lp.</th>
+                    <th>Nazwa Surowca</th>
+                    <th>Zużycie całkowite</th>
+                    <th>Instrukcja technologiczna i dozowanie</th>
+                    <th>Pobrano (Potwierdzenie pracownika)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mat in used_materials %}
+                <tr>
+                    <td style="width: 5%;">{{ loop.index }}</td>
+                    <td style="width: 25%; font-weight: bold;">{{ mat.name }}</td>
+                    <td style="width: 15%; font-weight: bold; font-size: 16px;">{{ mat.qty }}</td>
+                    <td style="width: 40%; font-size: 12px; color: #333;">{% if mat.inst %}{{ mat.inst }}{% else %}-{% endif %}</td>
+                    <td style="width: 15%;">[   ] ..................</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">OGÓLNE ZASADY BHP I ZALECENIA (Przeczytaj przed startem!)</div>
+        <div class="instruction-box">
+            {{ instruction }}
+        </div>
+    </div>
+
+    <div class="signatures">
+        <div class="sig-line">Zatwierdził (Kierownik)</div>
+        <div class="sig-line">Wykonał (Pracownik Produkcji)</div>
+    </div>
+</body>
+</html>

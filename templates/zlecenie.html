@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>⚙️ Wygeneruj Zlecenie Produkcyjne</h2>
+
+
+{% if current_user.role == 'wlasciciel' %}
+<!-- Tryb Planowania i MRP -->
+<div class="card form-card" style="border: 2px solid #ff5e00; max-width: 800px; margin-bottom: 30px; background: var(--bg-dark, #222);">
+    <h3 style="margin-top: 0; color: #ff5e00;">📊 MRP: Planowanie Szarży i Zamówień</h3>
+    <p style="font-size: 13px; color: #aaa;">Zleć produkcję do pracownika i sprawdź z wyprzedzeniem czy nie brakuje surowców. System przeliczy recepturę i wygeneruje listę zakupową zgodnie z pojemnościami beczek.</p>
+    
+    <form action="{{ url_for('planuj_zapotrzebowanie') }}" method="POST" style="display: flex; gap: 15px; align-items: flex-end; margin-top: 15px;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Docelowa wielkość nowej szarży RUSTEC (w Litrach):</label>
+            <input type="number" name="target_qty" min="1" value="1000" required style="font-size: 24px; font-weight: bold; padding: 10px;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="background-color: #ff5e00; border: none; padding: 15px 30px; font-size: 18px;">🛒 Oblicz Zapotrzebowanie / Wyślij Zlecenie</button>
+    </form>
+</div>
+{% endif %}
+
+
+{% if current_user.role == 'wlasciciel' %}
+<!-- Tryb Planowania i MRP -->
+
+{% endif %}
+
+{% if current_user.role == 'wlasciciel' %}
+<!-- Tryb Planowania Rozlewu (Konfekcjonowania) -->
+<div class="card form-card" style="border: 2px solid #8e24aa; max-width: 800px; margin-bottom: 30px; background: var(--bg-dark, #222);">
+    <h3 style="margin-top: 0; color: #ba68c8;">🛢️ Konfekcjonowanie: Zlecenie Rozlewu</h3>
+    <p style="font-size: 13px; color: #aaa;">Zleć rozlanie wyprodukowanego wcześniej płynu (luzem) do gotowych opakowań. System automatycznie zdejmie puste opakowania i płyn z bufora, a na stan główny przyjmie gotowe kanistry.</p>
+    
+    <form action="{{ url_for('zlecenie_rozlewu') }}" method="POST" style="display: flex; gap: 15px; align-items: flex-end; margin-top: 15px;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Rodzaj opakowania:</label>
+            <select name="pkg_type" required style="font-size: 20px; padding: 10px; width: 100%;">
+                <option value="50ml">Próbka 50ml</option>
+                <option value="400ml">Zbiorniczek 400ml</option>
+                <option value="1L" selected>Butelka 1L</option>
+                <option value="5L">Kanister 5L</option>
+                <option value="20L">Kanister 20L</option>
+            </select>
+        </div>
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Ilość (sztuk):</label>
+            <input type="number" name="qty" min="1" value="50" required style="font-size: 20px; font-weight: bold; padding: 10px; width: 100%;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="background-color: #8e24aa; border: none; padding: 15px 30px; font-size: 18px;">💧 Zleć Rozlew</button>
+    </form>
+</div>
+{% endif %}
+
+<!-- Szybki tryb dla Płynu RUSTEC -->
+<div class="card form-card" style="border: 2px solid #17a2b8; max-width: 800px; margin-bottom: 30px; background: var(--bg-dark, #222);">
+    <h3 style="margin-top: 0; color: #17a2b8;">🧪 Szybka Produkcja Szarży + Automatyczny Rozlew (400ml / 1L / 5L / 20L)</h3>
+    <p style="font-size: 13px; color: #aaa;">System uruchomi interaktywny <strong>Skrypt Mieszania Szarży (Kroki 1-8 z timerami i odpowietrzaniem)</strong>, a po wymieszaniu otworzy <strong>Panel Sterowania Zaworem Dozującym (PA12-CF15) i Wagą</strong> z rozdziałem na 400 ml, 1 L, 5 L oraz 20 L.</p>
+    
+    <form action="{{ url_for('szybka_produkcja_rustec') }}" method="POST" style="display: flex; gap: 15px; align-items: flex-end; margin-top: 15px;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Ile litrów szarży wyprodukować i rozlać?</label>
+            <input type="number" name="target_qty" min="1" value="284" required style="font-size: 24px; font-weight: bold; padding: 10px;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="background-color: #17a2b8; padding: 15px 30px; font-size: 18px;">⚡ Uruchom Skrypt Mieszania i Nalewania</button>
+    </form>
+</div>
+
+<!-- Tryb ręczny (Zaawansowany) -->
+<div class="card form-card" style="max-width: 800px; opacity: 0.9;">
+    <h3 style="margin-top: 0;">Zlecenie Niestandardowe (Własna Receptura)</h3>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <p style="font-size: 13px; color: #aaa; margin: 0;">Ręczne definiowanie produktu i zużycia dla nietypowych operacji.</p>
+    </div>
+    
+    <form action="{{ url_for('zlecenie_produkcyjne') }}" method="POST">
+        <!-- Produkt końcowy -->
+        <div style="background: var(--bg-dark, #222); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <h3 style="margin-top: 0; color: #28a745;">1. Produkt Gotowy</h3>
+            <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 2;">
+                    <label>Nazwa Wyrabianego Produktu:</label>
+                    <input type="text" id="product_name" name="product_name" required placeholder="np. Płyn Permax Gotowy">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Ilość do wyprodukowania (np. kg/litrów):</label>
+                    <input type="number" name="target_qty" id="target_qty" value="1" min="1" required onchange="updateTotals()">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Instrukcja dla działu produkcji:</label>
+                <textarea id="instruction" name="instruction" rows="3" placeholder="np. Wymieszaj składniki w kadzi nr 2 przez 15 minut w temp. 40 stopni..." style="width: 100%; padding: 10px; background: #fff; color: #000; border: 1px solid #ccc;"></textarea>
+            </div>
+        </div>
+
+        <!-- Surowce (Receptura) -->
+        <div style="background: var(--bg-dark, #222); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <h3 style="margin-top: 0; color: #ff5e00;">2. Formuła / Zużyte Surowce</h3>
+            
+            <table style="width: 100%; text-align: left;" id="materials-table">
+                <thead>
+                    <tr>
+                        <th style="padding-bottom: 10px;">Nazwa Surowca (z magazynu)</th>
+                        <th style="padding-bottom: 10px; width: 120px;">Zużycie na 1 szt.</th>
+                        <th style="padding-bottom: 10px; width: 120px; color: #ff5e00;">Razem zejdzie</th>
+                        <th style="padding-bottom: 10px; width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="materials-body">
+                    <tr>
+                        <td><input type="text" name="raw_material_name[]" list="item-list" required style="width: 90%;"></td>
+                        <td><input type="number" step="0.01" name="raw_material_qty[]" value="1" min="0.01" required style="width: 80%;" onchange="updateTotals()" onkeyup="updateTotals()"></td>
+                        <td><strong class="total-row-qty">1</strong></td>
+                        <td><button type="button" onclick="removeRow(this)" style="background: #dc3545; color: #fff; border: none; padding: 5px; cursor: pointer;">X</button></td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <button type="button" onclick="addRow()" class="btn btn-primary" style="background-color: #6c757d; margin-top: 15px; font-size: 12px;">+ Dodaj kolejny składnik</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 18px; padding: 15px; background-color: #28a745;">🚀 Zrealizuj Zlecenie i Drukuj Kartę Produkcyjną</button>
+    </form>
+</div>
+
+<datalist id="item-list">
+    {% for item in items %}
+        <option value="{{ item.name }}">
+    {% endfor %}
+</datalist>
+
+<script>
+function updateTotals() {
+    let targetQty = parseInt(document.getElementById('target_qty').value) || 1;
+    let rows = document.querySelectorAll('#materials-body tr');
+    
+    rows.forEach(row => {
+        let unitQtyInput = row.querySelector('input[name="raw_material_qty[]"]');
+        let totalSpan = row.querySelector('.total-row-qty');
+        
+        if(unitQtyInput && totalSpan) {
+            let unitQty = parseFloat(unitQtyInput.value) || 0;
+            totalSpan.innerText = (unitQty * targetQty).toFixed(2);
+        }
+    });
+}
+
+function addRow() {
+    let tbody = document.getElementById('materials-body');
+    let tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td><input type="text" name="raw_material_name[]" list="item-list" required style="width: 90%;"></td>
+        <td><input type="number" step="0.01" name="raw_material_qty[]" value="1" min="0.01" required style="width: 80%;" onchange="updateTotals()" onkeyup="updateTotals()"></td>
+        <td><strong class="total-row-qty">1</strong></td>
+        <td><button type="button" onclick="removeRow(this)" style="background: #dc3545; color: #fff; border: none; padding: 5px; cursor: pointer;">X</button></td>
+    `;
+    tbody.appendChild(tr);
+    updateTotals();
+}
+
+function removeRow(btn) {
+    let row = btn.parentNode.parentNode;
+    row.parentNode.removeChild(row);
+    updateTotals();
+}
+
+function loadRustecRecipe() {
+    // Ustaw nazwę produktu i instrukcję
+    document.getElementById('product_name').value = 'RUSTEC - Odrdzewiacz (Preparat Gotowy)';
+    document.getElementById('instruction').value = '1. KROK 1-6: Woda, Rozcieńczalnik Rustec, Kwas, Barwnik, Zwilżacz, Krzemionka - dodawać i mieszać do braku grudek.\n2. KROK 7: ZWOLNIĆ OBROTY NA MINIMUM! Wlewać Płynny Polimer powolnym strumieniem.\n3. KROK 8: Dodać Dispelair na koniec, mieszać delikatnie przez 10 min. Odstawić na 30 min do ustania piany.\n*BHP: Okulary, rękawice nitrylowe, maska P2 przy proszkach.';
+    
+    // Wyczyść obecną tabelę
+    let tbody = document.getElementById('materials-body');
+    tbody.innerHTML = '';
+    
+    const ingredients = [
+        {name: 'Woda demineralizowana', qty: 0.584},
+        {name: 'Rozcieńczalnik Rustec', qty: 0.025},
+        {name: 'Kwas taninowy (Tannic Acid)', qty: 0.040},
+        {name: 'Barwnik / Wskaźnik optyczny UV', qty: 0.001},
+        {name: 'Środek zwilżający (surfaktant)', qty: 0.003},
+        {name: 'Krzemionka matująca (np. OK 412)', qty: 0.005},
+        {name: 'Płynny Polimer', qty: 0.340},
+        {name: 'Dispelair', qty: 0.002}
+    ];
+
+    ingredients.forEach(ing => {
+        let tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input type="text" name="raw_material_name[]" list="item-list" value="${ing.name}" required style="width: 90%;"></td>
+            <td><input type="number" step="0.001" name="raw_material_qty[]" value="${ing.qty}" min="0.001" required style="width: 80%;" onchange="updateTotals()" onkeyup="updateTotals()"></td>
+            <td><strong class="total-row-qty">${ing.qty}</strong></td>
+            <td><button type="button" onclick="removeRow(this)" style="background: #dc3545; color: #fff; border: none; padding: 5px; cursor: pointer;">X</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    updateTotals();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,9 @@
+{
+  "host": "poczta.zenbox.pl",
+  "port": 993,
+  "use_ssl": true,
+  "user": "kontakt@rustec.pl",
+  "password": "",
+  "mailbox": "INBOX",
+  "enabled": true
+}

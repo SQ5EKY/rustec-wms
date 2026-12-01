@@ -1,0 +1,104 @@
+<!-- MODAL EDYCJI ILOŚCI W SZARŻY (DLA SZEFA I PRODUKCJI) -->
+<div id="editBatchModal" style="display: none; position: fixed; z-index: 99999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); align-items: center; justify-content: center;">
+    <div style="background: #1e293b; color: #f8fafc; border: 2px solid #0284c7; border-radius: 12px; width: 92%; max-width: 460px; padding: 22px; box-shadow: 0 12px 36px rgba(0,0,0,0.6); position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #334155; padding-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+                ✏️ Zmień Ilość w Szarży <span id="modalBatchId" style="color: #ff8c2b;">#0</span>
+            </h3>
+            <button type="button" onclick="closeEditBatchModal()" style="background: none; border: none; color: #94a3b8; font-size: 24px; line-height: 1; cursor: pointer; padding: 0 4px;" title="Zamknij">&times;</button>
+        </div>
+
+        <form id="editBatchForm" method="POST" action="">
+            <div style="margin-bottom: 14px;">
+                <label style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #94a3b8; display: block; margin-bottom: 4px;">Zlecony Wyrób / Operacja:</label>
+                <div id="modalProductName" style="font-weight: 700; color: #f8fafc; font-size: 14px; background: #0f172a; padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; word-break: break-word;">-</div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label style="font-size: 13px; font-weight: 800; color: #ff8c2b; display: block; margin-bottom: 6px;">
+                    Nowa Ilość (<span id="modalUnit">L</span>):
+                </label>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="number" id="modalNewQty" name="new_target_qty" step="any" min="1" max="500" required
+                           style="flex: 1; font-size: 22px; font-weight: 800; padding: 10px 14px; background: #0f172a; color: #fff; border: 2px solid #0284c7; border-radius: 8px; outline: none;">
+                    <span id="modalUnitSuffix" style="font-size: 18px; font-weight: 800; color: #38bdf8; min-width: 30px;">L</span>
+                </div>
+                <div id="modalQtyHelp" style="font-size: 11px; color: #94a3b8; margin-top: 5px;">
+                    Wsad do reaktora mieszalnika: zakres od 1 do 500 Litrów.
+                </div>
+            </div>
+
+            <!-- Szybkie przyciski litrażu dla wygody -->
+            <div id="modalQuickBtns" style="display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;">
+                <button type="button" onclick="setModalQty(20)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; font-size: 11px; padding: 4px 8px; border: 1px solid #475569; border-radius: 4px;">20L</button>
+                <button type="button" onclick="setModalQty(50)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; font-size: 11px; padding: 4px 8px; border: 1px solid #475569; border-radius: 4px;">50L</button>
+                <button type="button" onclick="setModalQty(100)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; font-size: 11px; padding: 4px 8px; border: 1px solid #475569; border-radius: 4px;">100L</button>
+                <button type="button" onclick="setModalQty(250)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; font-size: 11px; padding: 4px 8px; border: 1px solid #475569; border-radius: 4px;">250L</button>
+                <button type="button" onclick="setModalQty(500)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; font-size: 11px; padding: 4px 8px; border: 1px solid #475569; border-radius: 4px;">500L (Max)</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid #334155; padding-top: 14px;">
+                <button type="button" onclick="closeEditBatchModal()" class="btn" style="background: #334155; color: #cbd5e1; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                    Anuluj
+                </button>
+                <button type="submit" class="btn" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: none; padding: 8px 20px; font-weight: 800; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(2,132,199,0.4);">
+                    💾 Zapisz Zmianę Ilości
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditBatchModal(batchId, currentQty, productName) {
+    const modal = document.getElementById('editBatchModal');
+    if (!modal) return;
+    
+    document.getElementById('modalBatchId').innerText = '#' + batchId;
+    document.getElementById('modalProductName').innerText = productName || 'Szarża RUSTEC';
+    document.getElementById('modalNewQty').value = parseFloat(currentQty) || 1;
+    
+    const isRozlew = (productName || '').includes('ROZLEW');
+    const unit = isRozlew ? 'szt.' : 'L';
+    document.getElementById('modalUnit').innerText = unit;
+    document.getElementById('modalUnitSuffix').innerText = unit;
+    
+    const input = document.getElementById('modalNewQty');
+    const quickBtns = document.getElementById('modalQuickBtns');
+    if (isRozlew) {
+        input.max = "10000";
+        input.step = "1";
+        document.getElementById('modalQtyHelp').innerText = "Zlecenie rozlewu: podaj liczbę opakowań (sztuk).";
+        if (quickBtns) quickBtns.style.display = 'none';
+    } else {
+        input.max = "500";
+        input.step = "any";
+        document.getElementById('modalQtyHelp').innerText = "Wsad do reaktora mieszalnika: zakres od 1 do 500 Litrów.";
+        if (quickBtns) quickBtns.style.display = 'flex';
+    }
+    
+    document.getElementById('editBatchForm').action = '/zmien_ilosc_szarzy/' + batchId;
+    modal.style.display = 'flex';
+    setTimeout(() => {
+        input.focus();
+        input.select();
+    }, 50);
+}
+
+function setModalQty(val) {
+    const input = document.getElementById('modalNewQty');
+    if (input) input.value = val;
+}
+
+function closeEditBatchModal() {
+    const modal = document.getElementById('editBatchModal');
+    if (modal) modal.style.display = 'none';
+}
+
+window.addEventListener('click', function(e) {
+    const modal = document.getElementById('editBatchModal');
+    if (modal && e.target === modal) {
+        closeEditBatchModal();
+    }
+});
+</script>

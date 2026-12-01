@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RUSTEC WMS - System Magazynowy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo-container" style="display: flex; align-items: center; gap: 12px;">
+            <a href="{{ url_for('dashboard') }}" style="display: inline-flex; align-items: center; text-decoration: none;">
+                <img src="{{ url_for('static', filename='images/logo-rustec-transparent.png') }}" alt="RUSTEC" style="height: 42px; width: auto; object-fit: contain; display: block;">
+            </a>
+            <span style="font-size: 11px; background: #262626; border: 1px solid #404040; padding: 2px 6px; border-radius: 4px; color: #94a3b8; font-weight: 600; vertical-align: middle;">v1.2-AutoSync</span>
+        </div>
+        
+        <div class="user-info">
+            {% if is_online %}
+                <span class="badge" style="background:#059669; color:#ffffff; font-weight:700; padding:4px 10px; border-radius:6px; font-size:12px;">● Status: ONLINE (Chmura i Sklepy)</span>
+            {% else %}
+                <span class="badge" style="background:#d97706; color:#ffffff; font-weight:700; padding:4px 10px; border-radius:6px; font-size:12px;" title="WMS działa w 100% lokalnie. Wszystkie operacje są zapisywane w lokalnej bazie. Po powrocie sieci stany zsynchronizują się automatycznie.">
+                    ● Status: OFFLINE (Baza lokalna aktywna{% if pending_sync_count > 0 %} - oczekuje {{ pending_sync_count }}{% endif %})
+                </span>
+            {% endif %}
+            
+            {% if current_user.is_authenticated %}
+                <span style="margin-left: 15px;">Zalogowano: <strong>{{ current_user.username }}</strong> ({{ current_user.role }})</span>
+                <a href="{{ url_for('logout') }}" class="btn-logout">Wyloguj</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if current_user.is_authenticated %}
+    <nav class="sub-navbar" style="background-color: var(--bg-card, #1a1a1a); padding: 10px 30px; border-bottom: 1px solid var(--border-color, #333); display: flex; gap: 15px; align-items: center;">
+        
+        <a href="{{ url_for('dashboard') }}" class="dropbtn">🏠 Panel Główny</a>
+        <a href="{{ url_for('inpost_panel') }}" class="dropbtn" style="background: #ffc400; color: #111; font-weight: bold; border-radius: 4px; padding: 6px 12px;">📦 Przesyłki i Etykiety InPost</a>
+        {% if current_user.is_authenticated and current_user.role in ['wlasciciel', 'produkcja'] %}
+        <a href="{{ url_for('monitor_szarzy') }}" class="dropbtn" style="background: linear-gradient(135deg, #e65100, #ff8c2b); color: #fff; font-weight: 800; border-radius: 4px; padding: 6px 12px; box-shadow: 0 0 10px rgba(230, 81, 0, 0.4);">
+            🎛️ Szarże Live (500L)
+        </a>
+        {% endif %}
+        <form action="{{ url_for('sync_ewa') }}" method="POST" style="margin: 0; display: inline;">
+            <button type="submit" class="dropbtn" style="background: #2e7d32; color: #fff; font-weight: bold; border-radius: 4px; padding: 6px 12px; border: none; cursor: pointer;" title="Natywna synchronizacja stanów surowców, opakowań i kartonów z programu Ewa">
+                🔄 Pobierz z Ewa
+            </button>
+        </form>
+        
+        <div class="dropdown">
+            <button class="dropbtn">🖨️ Wydruki i Raporty ▾</button>
+            <div class="dropdown-content">
+                <a href="{{ url_for('inpost_panel') }}">📦 Centrum Zleceń i Etykiet InPost</a>
+                <a href="{{ url_for('raport') }}">📄 Generuj Dokument Zmian (PDF)</a>
+                <a href="#" onclick="alert('Wkrótce: Archiwum historycznych raportów.')">📂 Archiwum Raportów</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <button class="dropbtn">📁 Zarządzanie Plikami ▾</button>
+            <div class="dropdown-content">
+                <a href="{{ url_for('import_danych') }}">➕ Importuj towary z pliku (CSV)</a>
+                <a href="#" onclick="alert('Wkrótce: Przeglądarka plików PDF / Druk 3D')">🔍 Przeglądaj pliki serwera</a>
+                <a href="#" onclick="alert('Wkrótce: Przypisywanie instrukcji do konkretnych towarów.')">🔗 Przypisz do towaru</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <button class="dropbtn">⚙️ Baza Danych ▾</button>
+            <div class="dropdown-content">
+                <a href="#" onclick="alert('Wkrótce: Zapisz pełną kopię bazy danych (Backup)')">💾 Wykonaj Kopię Zapasową</a>
+                <a href="#" onclick="alert('Wkrótce: Wgraj bazę danych z pliku')">📂 Wgraj Bazę Danych (Przywróć)</a>
+                <a href="#" onclick="alert('Wkrótce: Eksport do Excel/CSV')">📊 Eksportuj do Excela</a>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <button class="dropbtn">🎨 Wygląd i Ustawienia ▾</button>
+            <div class="dropdown-content">
+                <a href="#" onclick="toggleTheme('dark')">🌙 Motyw Ciemny (Nocny)</a>
+                <a href="#" onclick="toggleTheme('light')">☀️ Motyw Jasny (Dzienny)</a>
+                <a href="#" onclick="checkForUpdates()">🔄 Sprawdź Aktualizacje (Auto-Update)</a>
+                <a href="#" onclick="alert('Wkrótce: Opcja ukrywania wybranych kolumn w tabelach.')">⚙️ Konfiguracja widoku tabel</a>
+            </div>
+        </div>
+        
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 10px;">
+            <label for="global_warehouse_filter" style="margin: 0; font-weight: bold;" class="dropbtn">Podgląd Magazynu:</label>
+            <select id="global_warehouse_filter" style="padding: 5px; width: 200px; border: 1px solid #444;" onchange="filterWarehouse(this.value)">
+                <option value="Wszystkie">Wszystkie</option>
+                <option value="Magazyn Główny">Magazyn Główny</option>
+                <option value="Produkcja - Bufor">Produkcja - Bufor</option>
+                <option value="Kwarantanna / Odpad">Kwarantanna / Odpad</option>
+            </select>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alerts">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function toggleTheme(theme) {
+            if (theme === 'light') {
+                document.body.classList.add('light-theme');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.body.classList.remove('light-theme');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+        
+        function checkForUpdates() {
+            alert("RUSTEC Updater\n\nSprawdzanie aktualizacji z chmurą...\n\nAktualnie zainstalowana: v1.2-AutoSync\nStatus: Posiadasz najnowszą wersję oprogramowania.");
+        }
+        
+        function filterWarehouse(warehouseName) {
+            // Zapisz preferencję w localStorage
+            localStorage.setItem('warehouseFilter', warehouseName);
+            applyWarehouseFilter(warehouseName);
+        }
+        
+        function applyWarehouseFilter(warehouseName) {
+            let stockRows = document.querySelectorAll('.stock-row');
+            let historyRows = document.querySelectorAll('.history-row');
+            
+            // Ustaw odpowiednią wartość w selectcie
+            let selectElem = document.getElementById('global_warehouse_filter');
+            if(selectElem && selectElem.value !== warehouseName) {
+                selectElem.value = warehouseName;
+            }
+            
+            stockRows.forEach(row => {
+                if (warehouseName === 'Wszystkie' || row.dataset.warehouse === warehouseName) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            historyRows.forEach(row => {
+                if (warehouseName === 'Wszystkie' || row.dataset.warehouse === warehouseName) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        // Load theme from localStorage on start
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-theme');
+        }
+        
+        // Load warehouse filter on start
+        window.addEventListener('DOMContentLoaded', () => {
+            let savedFilter = localStorage.getItem('warehouseFilter');
+            if (savedFilter) {
+                applyWarehouseFilter(savedFilter);
+            }
+        });
+    </script>
+</body>
+</html>

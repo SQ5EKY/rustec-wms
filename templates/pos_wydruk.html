@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Potwierdzenie Sprzedaży POS-{{ tx_id }}</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; font-size: 14px; color: #000; margin: 0; padding: 20px; max-width: 300px; margin: 0 auto; }
+        h2 { font-size: 16px; text-align: center; margin: 5px 0; }
+        .text-center { text-align: center; }
+        .divider { border-bottom: 1px dashed #000; margin: 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        th, td { padding: 3px 0; text-align: left; }
+        .right { text-align: right; }
+        @media print { .no-print { display: none; } body { padding: 0; } }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="no-print" style="text-align: center; margin-bottom: 20px;">
+        <button onclick="window.print()" style="padding: 10px; font-size: 16px; cursor: pointer;">DRUKUJ PONOWNIE</button>
+        <button onclick="window.close()" style="padding: 10px; font-size: 16px; cursor: pointer;">ZAMKNIJ</button>
+    </div>
+    <div class="text-center">
+        <h2>LAX Aleksandra Kasztelan</h2>
+        <div>Dział Sprzedaży (WMS)</div>
+    </div>
+    <div class="divider"></div>
+    <div><strong>Dokument Niefiskalny</strong></div>
+    <div>Nr transakcji: POS-{{ tx_id }}</div>
+    <div>Data: {{ date }}</div>
+    <div class="divider"></div>
+    <table>
+        <thead>
+            <tr>
+                <th>Towar</th>
+                <th class="right">Ilość</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in history %}
+            <tr>
+                <td style="font-size: 12px;">{{ row.item_name }}</td>
+                <td class="right" style="font-weight: bold;">{{ row.quantity }} szt.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="divider"></div>
+    <div class="text-center" style="font-size: 12px; margin-top: 20px;">
+        Dziękujemy za zakupy!<br>
+        <span style="font-style: italic;">Potwierdzenie wydania WMS</span>
+    </div>
+</body>
+</html>

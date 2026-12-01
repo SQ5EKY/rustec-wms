@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 20px auto; padding: 28px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #0277bd; padding-bottom: 10px; margin-bottom: 16px;">
+        <h2 style="color: #0277bd; margin: 0;">📦 Nowe Zlecenie Wydania i Wysyłki InPost (RUSTEC)</h2>
+        <a href="{{ url_for('inpost_panel') }}" class="btn" style="background:#ffc400; color:#111;">&larr; Centrum InPost</a>
+    </div>
+    <p style="color: #666; font-size: 13px; margin-top: 0;">
+        Wypełnij formularz dla zamówienia telefonicznego, mailowego lub stacjonarnego. System automatycznie przeliczy liczbę kartonów i gabaryty InPost (A / B / C) oraz przygotuje dane do nadania.
+    </p>
+    
+    <form action="{{ url_for('nowe_zlecenie_wydania') }}" method="POST" style="margin-top: 16px;">
+        <h3 style="margin-top: 10px; border-bottom: 1px solid #eee; padding-bottom: 6px; color:#1e293b;">1. Ilość zamawianego płynu RUSTEC</h3>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+            <div class="form-group">
+                <label style="font-weight:bold; color:#0277bd;">Butelki 1L (szt.)</label>
+                <input type="number" name="qty_1l" id="q1l" min="0" value="0" oninput="recalcBoxes()" style="font-size:16px; font-weight:bold;">
+            </div>
+            <div class="form-group">
+                <label style="font-weight:bold; color:#e65100;">Kanistry 5L (szt.)</label>
+                <input type="number" name="qty_5l" id="q5l" min="0" value="0" oninput="recalcBoxes()" style="font-size:16px; font-weight:bold;">
+            </div>
+            <div class="form-group">
+                <label style="font-weight:bold; color:#333;">Kanistry 20L (szt.)</label>
+                <input type="number" name="qty_20l" id="q20l" min="0" value="0" oninput="recalcBoxes()" style="font-size:16px; font-weight:bold;">
+            </div>
+            <div class="form-group">
+                <label style="font-weight:bold; color:#2e7d32;">Testery 50ml (szt.)</label>
+                <input type="number" name="qty_sample" id="qsample" min="0" value="0" oninput="recalcBoxes()" style="font-size:16px; font-weight:bold;">
+            </div>
+        </div>
+
+        <!-- Podgląd wyliczonych paczek na żywo -->
+        <div id="live-box-preview" style="background:#fffbeb; border:1px solid #f59e0b; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:4px; margin:10px 0 18px; font-size:13px; color:#92400e;">
+            📦 <strong>Kalkulator kartonów InPost:</strong> Wpisz ilości powyżej, aby zobaczyć podział na paczki i gabaryty (A/B/C).
+        </div>
+
+        <h3 style="margin-top: 18px; border-bottom: 1px solid #eee; padding-bottom: 6px; color:#1e293b;">2. Dane Odbiorcy i Dostawy InPost</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label style="font-weight: bold;">Imię i Nazwisko / Nazwa Firmy (Odbiorca) *</label>
+                <input type="text" name="client_name" required placeholder="np. Jan Kowalski lub Auto-Serwis Kowalski">
+            </div>
+            <div class="form-group">
+                <label style="font-weight: bold;">Telefon komórkowy (9 cyfr do InPost Mobile)</label>
+                <input type="text" name="phone" placeholder="np. 600123456">
+            </div>
+            <div class="form-group">
+                <label style="font-weight: bold;">Adres E-mail klienta (do powiadomień InPost)</label>
+                <input type="email" name="email" placeholder="np. klient@warsztat.pl">
+            </div>
+            <div class="form-group">
+                <label style="font-weight: bold;">Sposób dostawy InPost</label>
+                <select name="shipping_method" id="ship_method" onchange="toggleShipFields()">
+                    <option value="paczkomat">📦 Paczkomat InPost 24/7</option>
+                    <option value="kurier_inpost">🚚 Kurier InPost (Dom / Warsztat)</option>
+                    <option value="odbior">🏬 Odbiór osobisty w Mieszalni (Płock)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label style="font-weight: bold;">Kwota pobrania COD (0 = przedpłata/opłacone)</label>
+                <input type="number" step="0.01" name="cod_amount" value="0" placeholder="0.00">
+            </div>
+
+            <div class="form-group" id="pkm_wrap" style="grid-column: 1 / -1;">
+                <label style="font-weight: bold; color:#d97706;">Kod Paczkomatu InPost (np. PLO01M, WAW01M)</label>
+                <input type="text" name="paczkomat_code" placeholder="Wpisz kod Paczkomatu np. PLO01M">
+            </div>
+
+            <div id="kurier_wrap" style="grid-column: 1 / -1; display:none; grid-template-columns: 2fr 1fr 1.5fr; gap: 10px;">
+                <div class="form-group">
+                    <label style="font-weight: bold;">Ulica i numer budynku/lokalu</label>
+                    <input type="text" name="address" placeholder="np. ul. Przemysłowa 14">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: bold;">Kod pocztowy</label>
+                    <input type="text" name="postal_code" placeholder="09-400">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: bold;">Miejscowość</label>
+                    <input type="text" name="city" placeholder="Płock">
+                </div>
+            </div>
+        </div>
+        
+        <input type="hidden" name="go_to_inpost" id="go_to_inpost" value="1">
+        <div style="display:flex; gap:12px; margin-top: 24px;">
+            <button type="submit" onclick="document.getElementById('go_to_inpost').value='1'" class="btn" style="flex:2; background: #ffc400; color: #111; font-size: 15px; padding: 14px; border:1px solid #eab308;">
+                📦 Zapisz i Otwórz w Centrum Zleceń InPost &rarr;
+            </button>
+            <button type="submit" onclick="document.getElementById('go_to_inpost').value='0'" class="btn btn-primary" style="flex:1; font-size: 14px; padding: 14px;">
+                Tylko przekaż na Magazyn
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleShipFields() {
+    const m = document.getElementById('ship_method').value;
+    document.getElementById('pkm_wrap').style.display = (m === 'paczkomat') ? 'block' : 'none';
+    document.getElementById('kurier_wrap').style.display = (m === 'kurier_inpost') ? 'grid' : 'none';
+}
+
+function recalcBoxes() {
+    let q1 = parseInt(document.getElementById('q1l').value || '0', 10) || 0;
+    let q5 = parseInt(document.getElementById('q5l').value || '0', 10) || 0;
+    let q20 = parseInt(document.getElementById('q20l').value || '0', 10) || 0;
+    let qs = parseInt(document.getElementById('qsample').value || '0', 10) || 0;
+
+    const box = document.getElementById('live-box-preview');
+    if (q1 + q5 + q20 + qs <= 0) {
+        box.innerHTML = '📦 <strong>Kalkulator kartonów InPost:</strong> Wpisz ilości powyżej, aby zobaczyć podział na paczki i gabaryty (A/B/C).';
+        return;
+    }
+
+    let pkgs = [];
+    for (let i = 0; i < q20; i++) {
+        pkgs.push('Paczka #' + (pkgs.length + 1) + ': <strong>Gabaryt C (Duża)</strong> [1x Kanister 20L]');
+    }
+    let full5 = Math.floor(q5 / 4);
+    for (let i = 0; i < full5; i++) {
+        pkgs.push('Paczka #' + (pkgs.length + 1) + ': <strong>Gabaryt C (Duża)</strong> [4x Kanister 5L - 25,2 kg]');
+    }
+    let r5 = q5 % 4, r1 = q1, rs = qs;
+    while (r5 > 0 || r1 > 0 || rs > 0) {
+        let slots = 0, b5 = 0, b1 = 0, bs = 0;
+        while (r5 > 0 && b5 < 4 && (slots + 3) <= 12) { b5++; r5--; slots += 3; }
+        while (r1 > 0 && (slots + 1) <= 12) { b1++; r1--; slots += 1; }
+        if (rs > 0 && slots < 12) { bs += rs; rs = 0; }
+        let gab = (b5 >= 3 || b1 >= 9 || slots > 8) ? 'Gabaryt C (Duża)' : ((b5 >= 1 || b1 >= 1 || slots > 2) ? 'Gabaryt B (Średnia)' : 'Gabaryt A (Mała)');
+        let desc = [];
+        if (b5 > 0) desc.push(b5 + 'x 5L');
+        if (b1 > 0) desc.push(b1 + 'x 1L');
+        if (bs > 0) desc.push(bs + 'x 50ml');
+        pkgs.push('Paczka #' + (pkgs.length + 1) + ': <strong>' + gab + '</strong> [' + desc.join(' + ') + ']');
+    }
+
+    box.innerHTML = '📦 <strong>Wyliczony plan wysyłki (' + pkgs.length + ' szt.):</strong><br>' + pkgs.join(' &nbsp;|&nbsp; ');
+}
+</script>
+{% endblock %}

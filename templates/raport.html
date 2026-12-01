@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Raport Magazynowy - RUSTEC WMS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #000;
+            background: #fff;
+            margin: 20px;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        h1 { margin: 0; }
+        .info { font-size: 12px; color: #555; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+        }
+        th { background-color: #eee; }
+        
+        @media print {
+            .no-print { display: none; }
+        }
+        
+        .no-print button {
+            padding: 10px 20px;
+            background: #ff5e00;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button onclick="window.print()">Drukuj Dokument</button>
+        <button onclick="history.back()" style="background: #333;">Wróć do Panelu</button>
+    </div>
+
+    <div class="header">
+        <h1>RUSTEC™ - Dokument Magazynowy</h1>
+        <div class="info">Wygenerowano: {{ date }} | Przez: {{ current_user.username }} ({{ current_user.role }})</div>
+    </div>
+
+    <h2>Aktualny Stan Magazynu</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Nazwa Towaru</th>
+                <th>Ilość na stanie</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.quantity }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="2">Brak towarów.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Historia Ostatnich Operacji</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Operacja</th>
+                <th>Towar</th>
+                <th>Ilość</th>
+                <th>Osoba Zgłaszająca</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tx in transactions %}
+            <tr>
+                <td>{{ tx.timestamp }}</td>
+                <td>{{ tx.type | capitalize }}</td>
+                <td>{{ tx.item_name }}</td>
+                <td>{{ tx.quantity }}</td>
+                <td>{{ tx.username }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">Brak historii operacji.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <script>
+        // Automatycznie wywołuje okno drukowania po załadowaniu
+        window.onload = function() {
+            window.print();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Nadpisujemy domyślne wielkości by system był bardziej kompaktowy */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 15px; }
+    .card { padding: 15px; background: var(--bg-dark, #fff); border: 1px solid var(--border-color, #ddd); border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    h3 { font-size: 15px; margin-top: 0; margin-bottom: 10px; color: #333; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .form-group { margin-bottom: 8px; }
+    .form-group label { font-size: 11px; margin-bottom: 3px; font-weight: bold; color: #666; }
+    .form-group select, .form-group input { padding: 5px 8px; font-size: 12px; border: 1px solid #ccc; border-radius: 3px; width: 100%; }
+    .btn { padding: 5px 12px; font-size: 12px; border-radius: 3px; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; font-weight: bold; }
+    .btn-primary { background: #0277bd; color: white; border: 1px solid #01579b; }
+    .btn-success { background: #2e7d32; color: white; border: 1px solid #1b5e20; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th, .data-table td { padding: 6px 10px; border: 1px solid #eee; text-align: left; }
+    .data-table th { background: #f5f5f5; font-weight: bold; color: #444; }
+    .badge { padding: 2px 5px; font-size: 10px; border-radius: 2px; color: #fff; background: #607d8b; text-transform: uppercase; }
+    
+    .toolbar { grid-column: 1 / -1; background: #fff; padding: 10px 15px; border-radius: 4px; border: 1px solid #ddd; display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+</style>
+
+<div class="dashboard-grid">
+
+    {% if current_user.role != 'produkcja' %}
+    <!-- Pasek narzędzi (Kompaktowy) -->
+    <div class="toolbar" style="flex-wrap: wrap;">
+        <span style="font-size: 11px; font-weight: bold; color: #888; margin-right: 10px;">NARZĘDZIA:</span>
+        <a href="{{ url_for('inpost_panel') }}" class="btn" style="background: #ffc400; color: #111; border: 1px solid #eab308; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">📦 Zlecenia i Etykiety InPost</a>
+        <a href="{{ url_for('etykieta', item_name='RUSTEC - Kanister 5L') }}" class="btn" style="background: #f5f5f5; color: #333; border: 1px solid #ccc;">Metkuj Towar</a>
+        <a href="{{ url_for('paletyzacja', item_name='RUSTEC - Kanister 5L') }}" class="btn" style="background: #f5f5f5; color: #333; border: 1px solid #ccc;">Paletyzacja</a>
+        <a href="{{ url_for('import_danych') }}" class="btn" style="background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7;">Import KSeF/CSV</a>
+        <a href="{{ url_for('pos') }}" class="btn" style="background: #00c853; color: white; border: 1px solid #009624; margin-left: 6px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">🛒 Moduł Sprzedaży (Kasa)</a>
+
+        {% if current_user.role == 'magazyn' %}
+        <a href="{{ url_for('nowe_zapotrzebowanie') }}" class="btn" style="background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; margin-left: 6px; font-weight: bold;">🛒 Zgłoś Brak Surowca do Szefa</a>
+        {% endif %}
+
+        {% if current_user.role in ['magazyn', 'wlasciciel'] %}
+        <form action="{{ url_for('sync_woocommerce') }}" method="POST" style="display: inline; margin-left: 6px;">
+            <button type="submit" class="btn" style="background: #9c27b0; color: white; border: 1px solid #7b1fa2; font-weight: bold; cursor: pointer;" onclick="this.innerHTML='⏳ Trwa pobieranie...'; this.style.opacity='0.7';">🌍 Pobierz Zamówienia (Sklepy)</button>
+        </form>
+        <form action="{{ url_for('sync_mail') }}" method="POST" style="display: inline; margin-left: 6px;">
+            <button type="submit" class="btn" style="background: #0284c7; color: white; border: 1px solid #0369a1; font-weight: bold; cursor: pointer;" onclick="this.innerHTML='⏳ Pobieranie poczty...'; this.style.opacity='0.7';" title="Pobierz nowe zamówienia ze skrzynki kontakt@rustec.pl (Zenbox)">📨 Pobierz z E-mail (Zenbox)</button>
+        </form>
+        {% endif %}
+        {% if current_user.role in ['wlasciciel', 'produkcja'] %}
+        <a href="{{ url_for('monitor_szarzy') }}" class="btn" style="background: linear-gradient(135deg, #e65100, #ff8c2b); color: white; border: 1px solid #d95100; margin-left: 6px; font-weight: 800; box-shadow: 0 2px 4px rgba(230,81,0,0.3);">🎛️ Szarże Live (500L)</a>
+        {% endif %}
+        <form action="{{ url_for('sync_ewa') }}" method="POST" style="display: inline; margin-left: 6px;">
+            <button type="submit" class="btn" style="background: #2e7d32; color: white; border: 1px solid #1b5e20; font-weight: bold; cursor: pointer;" title="Natywna synchronizacja bazy Ewa (surowce, opakowania, kartony)">🔄 Pobierz z EWA</button>
+        </form>
+        <a href="{{ url_for('uruchom_auto_pw') }}" class="btn" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: 1px solid #047857; margin-left: 6px; font-weight: 800; box-shadow: 0 2px 4px rgba(16,185,129,0.3);" title="Uruchom Asystenta automatycznego wystawiania dokumentu PW w programie Ewa">🚀 Wystaw PW w EWA</a>
+        {% if current_user.role == 'wlasciciel' %}
+        <a href="{{ url_for('manage_users') }}" class="btn" style="background: #343a40; color: white; border: 1px solid #23272b; margin-left: auto;">Zarządzaj Pracownikami</a>
+        <a href="{{ url_for('nowe_zlecenie_wydania') }}" class="btn" style="background: #e3f2fd; color: #0277bd; border: 1px solid #81d4fa; margin-left: 6px;">📦 Zleć Wydanie dla Klienta</a>
+        <a href="{{ url_for('zlecenie_produkcyjne') }}" class="btn" style="background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; margin-left: 6px;">+ Nowe Zlecenie Produkcji (MRP)</a>
+        {% endif %}
+    </div>
+
+    <!-- Summary Panel -->
+    {% if current_user.role != 'produkcja' %}
+    {% set ns = namespace(luz=0, vol50m=0, vol1=0, vol5=0, vol20=0) %}
+    {% for item in items %}
+        {% if 'RUSTEC' in item.name|upper %}
+            {% if '50ML' in item.name|upper %} {% set ns.vol50m = ns.vol50m + item.quantity %}
+            {% elif '1L' in item.name|upper %} {% set ns.vol1 = ns.vol1 + item.quantity %}
+            {% elif '5L' in item.name|upper %} {% set ns.vol5 = ns.vol5 + item.quantity %}
+            {% elif '20L' in item.name|upper %} {% set ns.vol20 = ns.vol20 + item.quantity %}
+            {% elif 'GOTOWY' in item.name|upper or 'LUZ' in item.name|upper %} {% set ns.luz = ns.luz + item.quantity %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+    {% set total_liters = ns.luz + (ns.vol50m * 0.05) + (ns.vol1 * 1) + (ns.vol5 * 5) + (ns.vol20 * 20) %}
+    
+    {% if current_user.role == 'wlasciciel' %}
+    <!-- BANER SZEFA: STAN REAKTORA 500L I TELEMETRIA NA ŻYWO -->
+    <div class="card" id="reaktor-szefa" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e293b, #0f172a); border: 2px solid #ff6b00; margin-bottom: 8px; color: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="font-size: 32px;">🎛️</div>
+                <div>
+                    <div style="font-size: 15px; font-weight: 800; color: #f8fafc; letter-spacing: 0.5px;">
+                        REAKTOR MIESZALNIKA 500L – MONITOR SZEFA (NA ŻYWO)
+                    </div>
+                    <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
+                        System automatycznie sumuje zlecenia do 500L w otwartej szarży • Kolejna szarża tworzy się po rozpoczęciu mieszania
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <form action="{{ url_for('scal_szarze') }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn" style="background: #e65100; color: #fff; border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer;">
+                        ⚡ Scal Oczekujące do 500L
+                    </button>
+                </form>
+                <a href="{{ url_for('monitor_szarzy') }}" class="btn" style="background: #0284c7; color: #fff; border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; text-decoration: none;">
+                    Pełny Monitor Szefa (Live) ➔
+                </a>
+            </div>
+        </div>
+
+        <!-- DEDYKOWANY FORMULARZ SZEFA: ZLEĆ WYMIESZANIE ...L -->
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 107, 0, 0.25); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: rgba(15, 23, 42, 0.7); padding: 12px 16px; border-radius: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 24px;">🧪</span>
+                <div>
+                    <div style="font-size: 13px; font-weight: 800; color: #ff8c2b; text-transform: uppercase; letter-spacing: 0.5px;">
+                        ZLEĆ WYMIESZANIE SZARŻY (PŁYN RUSTEC)
+                    </div>
+                    <div style="font-size: 11px; color: #94a3b8;">
+                        Wpisz ręcznie ile litrów potrzebujesz — system doda szarżę lub dołączy do otwartego wsadu (do 500L)
+                    </div>
+                </div>
+            </div>
+
+            <form action="{{ url_for('zlec_wymieszanie_szefa') }}" method="POST" style="margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; background: #0f172a; border: 2px solid #ff8c2b; border-radius: 6px; padding: 2px 8px;">
+                    <input type="number" id="bossTargetQty" name="target_qty" min="1" max="500" value="100" required 
+                           style="width: 80px; font-size: 16px; font-weight: 800; background: transparent; border: none; color: #fff; text-align: right; outline: none;"
+                           oninput="updateBossBtnText(this.value)">
+                    <span style="font-weight: 800; color: #ff8c2b; margin-left: 4px; font-size: 14px;">L</span>
+                </div>
+
+                <!-- Szybkie przyciski litrów -->
+                <div style="display: flex; gap: 4px;">
+                    <button type="button" onclick="setBossQty(20)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; padding: 5px 8px; font-size: 11px; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">20L</button>
+                    <button type="button" onclick="setBossQty(50)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; padding: 5px 8px; font-size: 11px; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">50L</button>
+                    <button type="button" onclick="setBossQty(100)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; padding: 5px 8px; font-size: 11px; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">100L</button>
+                    <button type="button" onclick="setBossQty(250)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; padding: 5px 8px; font-size: 11px; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">250L</button>
+                    <button type="button" onclick="setBossQty(500)" class="btn btn-sm" style="background: #334155; color: #e2e8f0; padding: 5px 8px; font-size: 11px; border: 1px solid #475569; border-radius: 4px; cursor: pointer;">500L (Max)</button>
+                </div>
+
+                <input type="text" name="notes" placeholder="Opis / cel partii (opcjonalnie)..." 
+                       style="background: #0f172a; border: 1px solid #475569; border-radius: 6px; color: #cbd5e1; font-size: 12px; padding: 7px 10px; width: 200px; outline: none;">
+
+                <button type="submit" id="bossOrderBtn" class="btn" style="background: linear-gradient(135deg, #ff8c2b, #ea580c); color: #fff; border: none; padding: 8px 18px; font-weight: 800; font-size: 13px; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(234,88,12,0.4); white-space: nowrap;">
+                    🧪 Zleć wymieszanie 100 L
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card" style="grid-column: 1 / -1; background: #fdfaf6; border: 1px solid #e0d4c3; margin-bottom: 5px;">
+        <h3 style="color: #6d4c41; margin-bottom: 10px; font-size: 14px;">🛢️ BIEŻĄCE ZAPASY WYROBU GOTOWEGO (RUSTEC)</h3>
+        <div style="display: flex; gap: 15px; justify-content: space-between; text-align: center;">
+            <div style="flex: 1; background: #fff; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <div style="font-size: 11px; color: #888;">Luzem (Bufor / Beczki)</div>
+                <div style="font-size: 16px; font-weight: bold; color: #333;">{{ ns.luz }} L</div>
+            </div>
+            <div style="flex: 1; background: #fff; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <div style="font-size: 11px; color: #888;">Próbki 50ml</div>
+                <div style="font-size: 16px; font-weight: bold; color: #333;">{{ ns.vol50m }} szt.</div>
+            </div>
+            <div style="flex: 1; background: #fff; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <div style="font-size: 11px; color: #888;">Butelki 1L</div>
+                <div style="font-size: 16px; font-weight: bold; color: #333;">{{ ns.vol1 }} szt.</div>
+            </div>
+            <div style="flex: 1; background: #fff; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <div style="font-size: 11px; color: #888;">Kanistry 5L</div>
+                <div style="font-size: 16px; font-weight: bold; color: #333;">{{ ns.vol5 }} szt.</div>
+            </div>
+            <div style="flex: 1; background: #fff; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <div style="font-size: 11px; color: #888;">Kanistry 20L</div>
+                <div style="font-size: 16px; font-weight: bold; color: #333;">{{ ns.vol20 }} szt.</div>
+            </div>
+            <div style="flex: 1.2; background: #e3f2fd; padding: 10px; border: 1px solid #90caf9; border-radius: 4px;">
+                <div style="font-size: 11px; color: #0277bd; font-weight: bold;">SUMARYCZNIE W SYSTEMIE</div>
+                <div style="font-size: 18px; font-weight: bold; color: #01579b;">{{ total_liters }} Litrów</div>
+            </div>
+        </div>
+    </div>
+    <!-- End Summary -->
+    {% endif %}
+
+    <!-- SCANNER BAR -->
+    <div style="grid-column: 1 / -1; background: #263238; color: #fff; padding: 10px 15px; border-radius: 4px; display: flex; align-items: center; gap: 15px; margin-bottom: 5px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);">
+        <span style="font-size: 18px;">📷</span>
+        <span style="font-weight: bold; font-size: 13px; color: #b0bec5; white-space: nowrap;">TRYB SKANERA:</span>
+        <form action="{{ url_for('obsluga_skanera') }}" method="POST" style="flex: 1; display: flex; gap: 10px; margin: 0;">
+            <input type="text" name="barcode" id="scanner_input" placeholder="Kliknij tutaj i zeskanuj kod kreskowy (towar lub zlecenie)..." style="flex: 1; padding: 8px 12px; font-size: 14px; border-radius: 3px; border: 1px solid #455a64; background: #37474f; color: #81c784; font-family: monospace;" autofocus>
+            <button type="submit" class="btn" style="background: #4caf50; color: white; border: none; font-weight: bold;">Szukaj</button>
+        </form>
+    </div>
+
+    <!-- Panel Rejestracji -->
+    <div class="card">
+        <h3>Rejestruj Operację</h3>
+        <form method="POST" action="">
+            <div class="form-group">
+                <label>Rodzaj operacji</label>
+                <select name="action" required>
+                    {% if current_user.role in ['wlasciciel'] %}
+                        <option value="produkcja">Wyprodukowano</option>
+                    {% endif %}
+                    <option value="przyjecie">Przyjęcie Zewnętrzne</option>
+                    <option value="wydanie">Wydanie (Rozchód)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Magazyn</label>
+                <select name="warehouse_name" required>
+                    <option value="Magazyn Główny">Magazyn Główny</option>
+                    <option value="Produkcja - Bufor">Produkcja - Bufor</option>
+                    <option value="Kwarantanna / Odpad">Kwarantanna / Odpad</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Nazwa towaru</label>
+                <input type="text" name="item_name" list="item-list" required autocomplete="off" value="{{ request.args.get('scanned', '') }}" {% if request.args.get('scanned') %}style="border: 2px solid #4caf50;"{% endif %}>
+                <datalist id="item-list">
+                    {% for item in items %}
+                        <option value="{{ item.name }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label>Ilość</label>
+                <input type="number" name="quantity" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Zatwierdź</button>
+        </form>
+    </div>
+
+    {% if current_user.role in ['magazyn', 'wlasciciel'] %}
+        {% if current_user.role in ['magazyn', 'wlasciciel'] and pending_transfers %}
+    <!-- PANEL MAGAZYNU: Oczekujące Przyjęcia Wyrobów Gotowych z Produkcji -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #16a34a; border-top: 4px solid #16a34a; margin-bottom: 14px; background: #f0fdf4; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.15);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #bbf7d0; padding-bottom:8px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size: 26px;">📥</span>
+                <div>
+                    <h3 style="color: #15803d; margin:0; border:none; font-size: 18px; font-weight:800;">
+                        Przekazania Gotowych Wyrobów z Produkcji (Oczekujące na Akceptację Magazynu)
+                    </h3>
+                    <span style="font-size: 13px; color: #166534;">
+                        Produkcja zgłosiła rozlane opakowania. Przelicz fizycznie butelki/kanistry i kliknij <strong>Przyjmij na stan magazynu</strong>, aby wciągnąć towar na stan handlowy i umożliwić sprzedaż.
+                    </span>
+                </div>
+            </div>
+            <span class="badge" style="background: #16a34a; color: #fff; font-size: 14px; padding: 6px 14px; border-radius: 20px; font-weight:bold;">
+                {{ pending_transfers|length }} do przyjęcia
+            </span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for tr in pending_transfers %}
+            <div style="background: #ffffff; border: 1px solid #86efac; border-radius: 8px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <div style="flex: 1; min-width: 280px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                        <span style="background: #dcfce7; color: #15803d; font-weight: 800; padding: 3px 8px; border-radius: 4px; font-size: 13px;">
+                            Przekazanie #{{ tr.id }}
+                        </span>
+                        <span style="color: #64748b; font-size: 12px;">
+                            📅 {{ tr.created_at }} • Zgłosił: <strong style="color: #0f172a;">{{ tr.operator }}</strong>
+                            {% if tr.batch_name %} • {{ tr.batch_name }}{% endif %}
+                        </span>
+                    </div>
+
+                    <div style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 4px 0;">
+                        {{ tr.summary_text }}
+                        <span style="color: #059669; font-size: 14px; font-weight: bold; margin-left: 6px;">
+                            (Łącznie: {{ "%.1f"|format(tr.total_liters) }} L)
+                        </span>
+                    </div>
+
+                    <div style="font-size: 12px; color: #475569; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px;">
+                        <span>🔒 Nakrętki 38mm do pobrania: <strong style="color: #b91c1c;">{{ tr.total_caps }} szt.</strong></span>
+                        {% if tr.notes %}
+                        <span>📝 Notatka: <em>{{ tr.notes }}</em></span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <form action="{{ url_for('magazyn_przyjmij_produkcje', transfer_id=tr.id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Czy na pewno przeliczono i przyjmujesz {{ tr.summary_text }} ({{ tr.total_liters }} L) na stan magazynu?');">
+                        <button type="submit" class="btn btn-success" style="padding: 10px 18px; font-weight: 800; font-size: 14px; background: #16a34a; border: none; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(22,163,74,0.3);">
+                            ✅ PRZYJMIJ NA STAN MAGAZYNU
+                        </button>
+                    </form>
+
+                    <button type="button" class="btn" onclick="openRejectTransferModal({{ tr.id }}, '{{ tr.summary_text }}')" style="padding: 10px 14px; font-weight: bold; font-size: 13px; background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 6px; cursor: pointer;">
+                        ❌ Odrzuć
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+<!-- PANEL MAGAZYNU: Oczekujące Wydania i Przesyłki InPost -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #0277bd; border-top: 3px solid #0277bd; margin-bottom: 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:6px; margin-bottom:10px;">
+            <h3 style="color: #0277bd; margin:0; border:none;">📦 Oczekujące Wydania dla Klientów i Przesyłki InPost</h3>
+            <div style="display:flex; gap:8px;">
+                <a href="{{ url_for('inpost_export_csv_all') }}" class="btn" style="background:#ffc400; color:#111; border:1px solid #eab308;">📥 Pobierz Zbiorczy CSV do InPost</a>
+                <a href="{{ url_for('inpost_panel') }}" class="btn btn-primary">Otwórz Pełny Panel InPost &rarr;</a>
+            </div>
+        </div>
+        <div style="padding: 5px;">
+            {% if dispatch_orders %}
+                {% for order in dispatch_orders %}
+                {% set pkgs = order.calculated_packages %}
+                <div class="order-dispatch-row" style="background: #fdfaf6; border: 1px solid #e0d4c3; border-left: 5px solid #ff9800; padding: 12px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div style="flex: 1; min-width: 260px;">
+                        <div style="font-size: 11px; color: #666;">
+                            📅 Otrzymano maila: <strong style="color: #0f172a;">{{ order.created_at }}</strong> • Źródło: <strong>{{ order.source or 'WMS' }}</strong> • Status InPost: <strong>{{ order.inpost_status or 'Do nadania' }}</strong>
+                        </div>
+                        <div style="font-size: 16px; font-weight: bold; color: #111; margin-top: 2px;">
+                            {{ order.client_name }}
+                            {% if order.clean_paczkomat_code %}
+                                <span style="background:#ffc400; color:#111; font-size:12px; padding:2px 7px; border-radius:4px; margin-left:6px;">📦 Paczkomat: {{ order.clean_paczkomat_code }}</span>
+                            {% elif order.address %}
+                                <span style="background:#dbeafe; color:#1e40af; font-size:12px; padding:2px 7px; border-radius:4px; margin-left:6px;">🚚 Kurier: {{ order.address }}, {{ order.postal_code }} {{ order.city }}</span>
+                            {% endif %}
+                            {% if (order.cod_amount or 0) > 0 %}
+                                <span style="background:#fee2e2; color:#dc2626; font-size:12px; padding:2px 7px; border-radius:4px; margin-left:6px;">💵 Pobranie: {{ "%.2f"|format(order.cod_amount) }} zł</span>
+                            {% endif %}
+                        </div>
+                        {% if order.clean_phone or order.email %}
+                        <div style="font-size: 12px; color: #444; margin-top: 3px;">
+                            📱 Tel. InPost: <strong>{{ order.clean_phone or '-' }}</strong> | ✉️ E-mail: <strong>{{ order.email or '-' }}</strong>
+                        </div>
+                        {% endif %}
+                        {% if order.notes %}
+                        <div style="font-size: 11.5px; color: #b45309; background: #fffbeb; border: 1px solid #fef3c7; padding: 3px 8px; border-radius: 4px; margin-top: 4px; display: inline-block;">
+                            ℹ️ {{ order.notes }}
+                        </div>
+                        {% endif %}
+                        <div style="font-size: 12px; margin-top: 6px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <strong style="color: #666;">Do spakowania ({{ pkgs|length }} paczki):</strong>
+                            {% for i in order.parsed_items %}
+                                <span style="background:#fff; border:1px solid #ccc; padding:2px 8px; border-radius:3px; color:#000; font-weight:bold;">{{ i.qty }} szt. &times; {{ i.name }}</span>
+                            {% endfor %}
+                            {% for p in pkgs %}
+                                <span style="background:#111827; color:#ffc400; padding:2px 8px; border-radius:3px; font-size:11px; font-weight:bold;">Paczka #{{ p.num }}: {{ p.size_label }} ({{ p.content }})</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="order-dispatch-actions" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        {% if order.parsed_inpost_shipments %}
+                            {% for sh in order.parsed_inpost_shipments %}
+                            <a href="{{ url_for('inpost_pobierz_etykiete_pdf', order_id=order.id, shipment_id=sh.id) }}" target="_blank" class="btn btn-success" style="padding:8px 14px; font-weight:bold; background:#10b981; border:none; display:inline-flex; align-items:center; gap:6px;">
+                                🖨️ Drukuj Etykietę InPost ({{ sh.tracking_number or sh.id }})
+                            </a>
+                            {% endfor %}
+                        {% else %}
+                            <a href="{{ url_for('inpost_panel', highlight=order.id) }}" class="btn" style="background:#ffc400; color:#111; font-weight:bold; border:1px solid #eab308; padding:8px 14px; display:inline-flex; align-items:center; gap:6px;">
+                                📦 Nadaj w InPost
+                            </a>
+                            <a href="{{ url_for('inpost_export_csv_single', order_id=order.id) }}" class="btn" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:8px 12px; font-size:12px;" title="Pobierz plik CSV do Managera Paczek InPost">
+                                📥 CSV
+                            </a>
+                        {% endif %}
+                        <a href="{{ url_for('inpost_panel', highlight=order.id) }}" class="btn" style="background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; padding:8px 12px; font-size:12px;">
+                            ⚙️ Szczegóły
+                        </a>
+                        <a href="{{ url_for('etykieta_wysylkowa', order_id=order.id) }}" target="_blank" class="btn" style="background:#37474f; color:#fff; padding:8px 12px;">
+                            🖨️ Karta Pakowania
+                        </a>
+                        <form action="{{ url_for('realizuj_wydanie', order_id=order.id) }}" method="POST" style="margin:0;">
+                            <button type="submit" class="btn btn-success" style="padding: 8px 16px; font-size: 13px;">✅ Skompletuj i Wydaj</button>
+                        </form>
+                        <form action="{{ url_for('inpost_usun_zlecenie', order_id=order.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Czy na pewno chcesz usunąć to zlecenie (niechciane zapytanie / bot)?');">
+                            <input type="hidden" name="action" value="cancel">
+                            <button type="submit" class="btn" style="background:#fee2e2; color:#dc2626; border:1px solid #fecaca; padding:8px 12px; font-size:12px;" title="Usuń niechciane zapytanie lub zamówienie bota">
+                                🗑️ Usuń
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 20px; color: #777;">
+                    <strong>Brak oczekujących zleceń wydań.</strong><br>
+                    <span style="font-size: 11px;">Wszystkie zamówienia klientów zostały zrealizowane.</span>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tabela Stanów -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="margin: 0; border: none;">Stany Magazynowe</h3>
+            <a href="{{ url_for('raport') }}" class="btn" style="background: #f5f5f5; color: #333; border: 1px solid #ccc;">Drukuj Raport</a>
+        </div>
+        <!-- Szybkie filtry stanów magazynowych -->
+        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn" onclick="filterItems('ALL')" style="background: #334155; color: #fff; padding: 3px 8px; font-size: 11px;">Wszystkie ({{ items|length }})</button>
+            <button type="button" class="btn" onclick="filterItems('EWA')" style="background: #0284c7; color: #fff; padding: 3px 8px; font-size: 11px;">📦 Surowce, Opakowania i Kartony (EWA)</button>
+            <button type="button" class="btn" onclick="filterItems('RUSTEC')" style="background: #e65100; color: #fff; padding: 3px 8px; font-size: 11px;">🛢️ Wyroby Gotowe RUSTEC</button>
+        </div>
+
+        <table class="data-table" id="stockItemsTable">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Indeks</th>
+                    <th>Towar / Surowiec</th>
+                    <th>Magazyn</th>
+                    <th style="width: 130px;">Stan Magazynowy</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                {% set is_ewa = item.item_index and (item.item_index|int > 0 or item.item_index|length > 0) %}
+                {% set is_rustec = 'RUSTEC' in item.name|upper %}
+                <tr class="item-row" data-type="{% if is_rustec %}RUSTEC{% elif is_ewa %}EWA{% else %}OTHER{% endif %}">
+                    <td><span style="font-family: monospace; font-size: 11px; color: #64748b;">{{ item.item_index or '-' }}</span></td>
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if is_ewa %}
+                        <span style="font-size: 9px; background: #e0f2fe; color: #0369a1; padding: 1px 4px; border-radius: 3px; margin-left: 4px; font-weight: bold;">EWA</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge">{{ item.warehouse }}</span></td>
+                    <td>
+                        {% if current_user.role in ['wlasciciel', 'ksiegowa'] %}
+                        <form action="{{ url_for('korekta_stanu') }}" method="POST" style="display:inline; display: flex; align-items: center; gap: 4px;">
+                            <input type="hidden" name="item_name" value="{{ item.name }}">
+                            <input type="hidden" name="warehouse" value="{{ item.warehouse }}">
+                            <input type="number" step="any" name="new_quantity" value="{{ item.quantity }}" style="width: 75px; padding: 2px 4px; font-size: 11px; border: 1px solid #ccc; font-weight: bold;">
+                            <span style="font-size: 11px; color: #666; font-weight: bold;">{{ item.unit or 'szt' }}</span>
+                            <button type="submit" class="btn btn-primary" style="padding: 2px 5px; font-size: 10px;">OK</button>
+                        </form>
+                        {% else %}
+                        <strong>{{ item.quantity }}</strong> <span style="font-size: 11px; color: #666;">{{ item.unit or 'szt' }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="text-align: center; color: #999;">Brak towarów.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <script>
+            function filterItems(type) {
+                const rows = document.querySelectorAll('.item-row');
+                rows.forEach(r => {
+                    const rType = r.getAttribute('data-type');
+                    if (type === 'ALL') {
+                        r.style.display = '';
+                    } else if (type === 'EWA') {
+                        r.style.display = (rType === 'EWA' || r.innerText.includes('EWA') || r.innerText.includes('karton') || r.innerText.includes('NAKRĘTKA') || r.innerText.includes('BUTELKA') || r.innerText.includes('KANISTER') || r.innerText.includes('Permax') || r.innerText.includes('taninowy') || r.innerText.includes('Woda')) ? '' : 'none';
+                    } else if (type === 'RUSTEC') {
+                        r.style.display = (rType === 'RUSTEC' || r.innerText.toUpperCase().includes('RUSTEC')) ? '' : 'none';
+                    }
+                });
+            }
+        </script>
+    </div>
+    {% else %}
+    
+    <!-- KARTA RAPORTOWANIA / KSIĘGOWANIA ROZLEWU (Widok dla produkcji) -->
+    {% include "rozlew_card.html" %}
+
+    <!-- ZLECENIA PRODUKCYJNE (Widok dla produkcji) -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #0277bd; border-top: 3px solid #0277bd;">
+        <h3 style="color: #0277bd;">Bieżące Zlecenia Produkcyjne</h3>
+        <div style="padding: 10px;">
+            {% if pending_orders %}
+                {% for order in pending_orders %}
+                <div style="background: #f9f9f9; border: 1px solid #eee; border-left: 4px solid #ff9800; padding: 10px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <div style="font-size: 11px; color: #888;">Utworzono: {{ order.created_at }}</div>
+                        <div style="font-size: 14px; font-weight: bold; color: #333;">{{ order.product_name }}</div>
+                        <div style="font-size: 13px; color: #ff5722; font-weight: bold; margin-top: 3px;">
+                            Zlecona ilość: {{ order.target_qty }} {{ 'szt.' if 'ROZLEW' in order.product_name else 'L' }}
+                            {% if not order.can_edit %}
+                            <span style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: normal;">🔒 W trakcie produkcji</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        {% if order.can_edit %}
+                        <button type="button" class="btn btn-sm" onclick="openEditBatchModal('{{ order.id }}', '{{ order.target_qty }}', '{{ order.product_name }}')" style="background: #fff; color: #0284c7; border: 1px solid #0284c7; padding: 6px 12px; font-size: 12px; font-weight: bold; border-radius: 4px; cursor: pointer;">
+                            ✏️ Zmień ilość
+                        </button>
+                        <form action="{{ url_for('anuluj_szarze', order_id=order.id) }}" method="POST" onsubmit="return confirm('Czy na pewno chcesz anulować to zlecenie?');" style="margin: 0; display: inline;">
+                            <button type="submit" class="btn btn-sm" style="background: #fff; color: #dc2626; border: 1px solid #f87171; padding: 6px 10px; font-size: 12px; border-radius: 4px; cursor: pointer;" title="Anuluj zlecenie">
+                                🗑️
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if 'ROZLEW' in order.product_name %}
+                        <form action="{{ url_for('zrealizuj_rozlew') }}" method="POST" style="margin: 0; display: inline;">
+                            <input type="hidden" name="order_id" value="{{ order.id }}">
+                            <button type="submit" class="btn btn-success" style="padding: 8px 15px; background: #8e24aa; border-color: #7b1fa2;">💧 Rozlej do opakowań</button>
+                        </form>
+                        {% else %}
+                        <form action="{{ url_for('szybka_produkcja_rustec') }}" method="POST" style="margin: 0; display: inline;">
+                            <input type="hidden" name="target_qty" value="{{ order.target_qty }}">
+                            <input type="hidden" name="order_id" value="{{ order.id }}">
+                            {% if order.status == 'W trakcie' %}
+                            <button type="submit" class="btn" style="padding: 8px 16px; background: #ea580c; color: #fff; font-weight: bold; border: none; border-radius: 4px; box-shadow: 0 2px 6px rgba(234,88,12,0.3);">▶ Kontynuuj Szarżę ({{ order.target_qty }}L)</button>
+                            {% else %}
+                            <button type="submit" class="btn btn-success" style="padding: 8px 15px;">Rozpocznij Szarżę</button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 20px; color: #777;">
+                    <strong>Brak zleceń do wykonania.</strong><br>
+                    <span style="font-size: 11px;">Oczekuj na polecenia w systemie od Kierownika.</span>
+                </div>
+            {% endif %}
+            
+            <div style="text-align: right; margin-top: 15px;">
+                <a href="{{ url_for('zlecenie_produkcyjne') }}" class="btn" style="background: #fff; color: #666; border: 1px dashed #ccc;">+ Ręczne / Awaryjne Uruchomienie Produkcji</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role in ['magazyn', 'wlasciciel'] %}
+        <form action="{{ url_for('sync_woocommerce') }}" method="POST" style="display: inline; margin-left: 10px;">
+            <button type="submit" class="btn" style="background: #9c27b0; color: white; border: 1px solid #7b1fa2; font-weight: bold; cursor: pointer;" onclick="this.innerHTML='⏳ Trwa pobieranie...'; this.style.opacity='0.7';">🌍 Pobierz Zamówienia (Sklep)</button>
+        </form>
+        {% endif %}
+        {% if current_user.role == 'wlasciciel' %}
+    {% if current_user.role in ['magazyn', 'wlasciciel'] %}
+        <form action="{{ url_for('sync_woocommerce') }}" method="POST" style="display: inline; margin-left: 10px;">
+            <button type="submit" class="btn" style="background: #9c27b0; color: white; border: 1px solid #7b1fa2; font-weight: bold; cursor: pointer;" onclick="this.innerHTML='⏳ Trwa pobieranie...'; this.style.opacity='0.7';">🌍 Pobierz Zamówienia (Sklep)</button>
+        </form>
+        {% endif %}
+        {% if current_user.role == 'wlasciciel' %}
+        {% if current_user.role in ['produkcja', 'wlasciciel'] and my_transfers %}
+    <!-- PANEL PRODUKCJI: Przekazania Rozlewu do Magazynu -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #0284c7; border-top: 3px solid #0284c7; margin-bottom: 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+            <h3 style="color: #0284c7; margin:0; font-size: 17px; font-weight:800;">
+                📋 Ostatnie Przekazania Wyrobów do Magazynu
+            </h3>
+            <span style="font-size: 12px; color: #64748b;">Status akceptacji i wciągnięcia na stan przez Magazyn</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            {% for tr in my_transfers %}
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <span style="font-weight: 800; color: #0f172a;">Przekazanie #{{ tr.id }}</span>:
+                    <strong style="color: #0369a1;">{{ tr.summary_text }}</strong> ({{ "%.1f"|format(tr.total_liters) }} L)
+                    <span style="font-size: 11px; color: #64748b; margin-left: 8px;">📅 {{ tr.created_at }} • Zgłosił: {{ tr.operator }}</span>
+                    {% if tr.notes %}
+                    <div style="font-size: 11px; color: #475569; margin-top: 2px;">{{ tr.notes }}</div>
+                    {% endif %}
+                </div>
+                <div>
+                    {% if 'Oczekuje' in tr.status %}
+                        <span class="badge" style="background: #fef08a; color: #854d0e; font-weight: 800; padding: 4px 10px; border-radius: 4px;">
+                            ⏳ Oczekuje na odbiór przez Magazyn
+                        </span>
+                    {% elif 'Przyj' in tr.status %}
+                        <span class="badge" style="background: #bbf7d0; color: #166534; font-weight: 800; padding: 4px 10px; border-radius: 4px;">
+                            ✅ Przyjęte na magazyn ({{ tr.accepted_by }} • {{ tr.accepted_at }})
+                        </span>
+                    {% else %}
+                        <span class="badge" style="background: #fecaca; color: #991b1b; font-weight: 800; padding: 4px 10px; border-radius: 4px;">
+                            ❌ {{ tr.status }} ({{ tr.accepted_by }})
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+<!-- PANEL SZEFA: Zapotrzebowania od Magazynu -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #d32f2f; border-top: 2px solid #d32f2f; margin-bottom: 10px;">
+        <h3 style="color: #c62828; font-size: 14px;">Zgłoszone Braki Towaru (Od Magazyniera)</h3>
+        {% if purchase_requests %}
+        <div style="display: grid; gap: 10px;">
+            {% for req in purchase_requests %}
+            <div style="background: #fdfaf6; border: 1px solid #e0d4c3; border-left: 4px solid #c62828; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <div style="font-size: 11px; color: #888;">Zgłoszono: {{ req.created_at }}</div>
+                    <div style="font-size: 15px; font-weight: bold; color: #333;">Towar: {{ req.item_name }}</div>
+                    <div style="font-size: 13px; margin-top: 3px;">
+                        <span style="color: #d32f2f; font-weight: bold;">Proponowana ilość: {{ req.requested_qty }}</span>
+                        {% if req.notes %}<br><span style="color: #666; font-style: italic;">Uwagi: "{{ req.notes }}"</span>{% endif %}
+                    </div>
+                </div>
+                <form action="{{ url_for('zrealizuj_zapotrzebowanie', req_id=req.id) }}" method="POST">
+                    <button type="submit" class="btn btn-success" style="padding: 8px 15px; background: #2e7d32; font-size: 12px;">✓ Oznacz jako Zamówione</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="font-size: 11px; color: #888; margin: 0;">Magazyn nie zgłasza obecnie żadnych braków towarowych.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- KARTA RAPORTOWANIA / KSIĘGOWANIA ROZLEWU (Widok dla Szefa) -->
+    {% if current_user.role == 'wlasciciel' %}
+    {% include "rozlew_card.html" %}
+    {% endif %}
+
+    <!-- Panel nadzoru nad zleceniami dla Szefa -->
+    <div class="card" style="grid-column: 1 / -1; border-color: #ff9800; border-top: 3px solid #ff9800;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="color: #e65100; font-size: 14px; margin: 0; border: none;">🛢️ Zlecone Szarże i Stan Zbiornika 500L</h3>
+            <div style="display: flex; gap: 8px;">
+                <form action="{{ url_for('scal_szarze') }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn" style="background: #e65100; color: #fff; border: none; font-size: 11px; padding: 4px 10px;">⚡ Scal do 500L</button>
+                </form>
+                <a href="{{ url_for('monitor_szarzy') }}" class="btn" style="background: #0284c7; color: #fff; font-size: 11px; padding: 4px 10px; text-decoration: none;">Otwórz Monitor Live ➔</a>
+            </div>
+        </div>
+        {% if pending_orders %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Data Zlecenia</th>
+                    <th>Produkt / Szarża</th>
+                    <th>Wsad / Pojemność 500L</th>
+                    <th>Status Reakcji</th>
+                    <th>Działanie</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in pending_orders %}
+                {% set pct = ((order.target_qty / 500.0) * 100)|round|int %}
+                <tr>
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td>{{ order.created_at }}</td>
+                    <td>
+                        <strong>{{ order.product_name }}</strong>
+                        {% if order.notes %}
+                        <div style="font-size: 10px; color: #888; max-width: 350px; white-space: pre-line;">{{ order.notes }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong style="color: #e65100;">{{ order.target_qty }} L</strong>
+                        <span style="font-size: 11px; color: #666;">({{ pct }}% zbiornika 500L)</span>
+                        <div style="font-size: 10px; color: #10b981;">Wolne: {{ (500.0 - order.target_qty)|round(1) }} L</div>
+                    </td>
+                    <td>
+                        {% if order.status == 'W trakcie' %}
+                        <span class="badge" style="background: #0284c7; padding: 4px 8px; font-weight: bold;">🟢 W TRAKCIE ({{ order.started_at }})</span>
+                        {% else %}
+                        <span class="badge" style="background: #ff9800; padding: 4px 8px;">🟡 Oczekuje w kolejce</span>
+                        {% endif %}
+                    </td>
+                    <td style="white-space: nowrap;">
+                        {% if order.can_edit %}
+                        <button type="button" class="btn btn-sm" onclick="openEditBatchModal('{{ order.id }}', '{{ order.target_qty }}', '{{ order.product_name }}')" style="background: #fff; color: #0284c7; border: 1px solid #0284c7; padding: 4px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-right: 4px;" title="Zmień ilość">
+                            ✏️ Ilość
+                        </button>
+                        <form action="{{ url_for('anuluj_szarze', order_id=order.id) }}" method="POST" onsubmit="return confirm('Czy na pewno chcesz anulować szarżę #{{ order.id }}?');" style="margin: 0; display: inline;">
+                            <button type="submit" class="btn btn-sm" style="background: #fff; color: #dc2626; border: 1px solid #f87171; padding: 4px 7px; font-size: 11px; border-radius: 4px; cursor: pointer; margin-right: 4px;" title="Anuluj szarżę">
+                                🗑️
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if 'ROZLEW' in order.product_name %}
+                        <form action="{{ url_for('zrealizuj_rozlew') }}" method="POST" style="margin: 0; display: inline;">
+                            <input type="hidden" name="order_id" value="{{ order.id }}">
+                            <button type="submit" class="btn btn-success" style="padding: 4px 8px; font-size: 11px; background: #8e24aa;">💧 Rozlej</button>
+                        </form>
+                        {% else %}
+                        <form action="{{ url_for('szybka_produkcja_rustec') }}" method="POST" style="margin: 0; display: inline;">
+                            <input type="hidden" name="target_qty" value="{{ order.target_qty }}">
+                            <input type="hidden" name="order_id" value="{{ order.id }}">
+                            <button type="submit" class="btn btn-success" style="padding: 4px 8px; font-size: 11px;">🚀 Rozpocznij</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="font-size: 11px; color: #888; margin: 0;">Brak aktualnych zleceń w kolejce. Reaktor mieszalnika 500L jest czysty i wolny.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if current_user.role in ['wlasciciel', 'magazyn', 'ksiegowa'] %}
+    <!-- Ostatnie Operacje -->
+    <div class="card" style="grid-column: 1 / -1;">
+        <h3>Historia Operacji</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>User</th>
+                    <th>Typ</th>
+                    <th>Towar</th>
+                    <th>Magazyn</th>
+                    <th>Ilość</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>{{ tx.timestamp }}</td>
+                    <td>{{ tx.username }} ({{ tx.role }})</td>
+                    <td><span class="badge">{{ tx.type }}</span></td>
+                    <td>{{ tx.item_name }}</td>
+                    <td>{{ tx.warehouse }}</td>
+                    <td><strong>{{ tx.quantity }}</strong></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align: center;">Brak historii operacji.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+</div>
+
+{% include "modal_edytuj_szarze.html" %}
+
+<script>
+    function setBossQty(val) {
+        const inp = document.getElementById('bossTargetQty');
+        if (inp) {
+            inp.value = val;
+            updateBossBtnText(val);
+        }
+    }
+
+    function updateBossBtnText(val) {
+        const btn = document.getElementById('bossOrderBtn');
+        if (btn) {
+            const v = parseFloat(val) || 0;
+            btn.innerHTML = '🧪 Zleć wymieszanie ' + (v > 0 ? v + ' L' : '... L');
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('scanned')) {
+            const qtyInput = document.querySelector('input[name="quantity"]');
+            if(qtyInput) {
+                qtyInput.focus();
+                qtyInput.select();
+            }
+        }
+    });
+</script>
+{% endblock %}
+

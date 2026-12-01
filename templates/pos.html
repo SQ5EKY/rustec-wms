@@ -1,0 +1,665 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .pos-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 10px;
+    }
+    .pos-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-top: 4px solid #10b981;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+    .pos-header {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+    .pos-title {
+        color: #10b981;
+        font-size: 26px;
+        font-weight: 800;
+        margin: 0 0 6px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .pos-subtitle {
+        color: #94a3b8;
+        font-size: 13.5px;
+        max-width: 750px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+    .pos-grid {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+    .pos-main {
+        flex: 1.8;
+        min-width: 320px;
+    }
+    .pos-cart-panel {
+        flex: 1.2;
+        min-width: 300px;
+        background: #0f172a;
+        border: 2px solid #334155;
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+    .products-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+    .products-title {
+        color: #f8fafc;
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0;
+    }
+    .btn-refresh {
+        background: #2e1065;
+        color: #d8b4fe;
+        border: 1px solid #7c3aed;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s;
+    }
+    .btn-refresh:hover {
+        background: #3b0764;
+        color: #f3e8ff;
+    }
+    .prod-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+    @media (max-width: 650px) {
+        .prod-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .prod-card {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: left;
+    }
+    .prod-card:hover {
+        border-color: #10b981;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+    }
+    .prod-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #38bdf8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .prod-price {
+        font-size: 18px;
+        font-weight: 800;
+        color: #f59e0b;
+        margin: 2px 0;
+    }
+    .prod-stock-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12.5px;
+        background: #1e293b;
+        padding: 8px 10px;
+        border-radius: 6px;
+    }
+    .stock-badge-mag {
+        color: #cbd5e1;
+    }
+    .stock-badge-mag strong {
+        color: #10b981;
+        font-size: 13.5px;
+    }
+    .stock-badge-shop {
+        color: #cbd5e1;
+    }
+    .stock-badge-shop strong {
+        color: #c084fc;
+        font-size: 13.5px;
+    }
+    .btn-add-tile {
+        background: #0284c7;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 8px;
+        border: none;
+        border-radius: 6px;
+        width: 100%;
+        cursor: pointer;
+        text-align: center;
+        transition: background 0.2s;
+    }
+    .btn-add-tile:hover {
+        background: #0369a1;
+    }
+    .scanner-box {
+        margin-top: 24px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 14px;
+    }
+    .scanner-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #e2e8f0;
+        margin-bottom: 8px;
+    }
+    .scanner-input-group {
+        display: flex;
+        gap: 10px;
+    }
+    .scanner-input {
+        flex: 1;
+        background: #1e293b;
+        border: 1px solid #475569;
+        color: #f8fafc;
+        padding: 10px 14px;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .scanner-input:focus {
+        outline: none;
+        border-color: #10b981;
+    }
+    .btn-scanner {
+        background: #475569;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-scanner:hover {
+        background: #64748b;
+    }
+    .online-orders-section {
+        margin-top: 28px;
+        border-top: 1px solid #334155;
+        padding-top: 18px;
+    }
+    .online-orders-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #38bdf8;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .order-card {
+        background: #0f172a;
+        border: 1px solid #1e40af;
+        border-left: 4px solid #3b82f6;
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+    .cart-title {
+        color: #f8fafc;
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 16px 0;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #334155;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .cart-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 16px 0;
+        min-height: 180px;
+        max-height: 380px;
+        overflow-y: auto;
+    }
+    .cart-item {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+    .cart-item-info {
+        flex: 1;
+    }
+    .cart-item-name {
+        color: #f8fafc;
+        font-weight: 700;
+        font-size: 13.5px;
+        display: block;
+    }
+    .cart-item-sub {
+        color: #94a3b8;
+        font-size: 12px;
+    }
+    .cart-qty-ctrls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-qty {
+        background: #334155;
+        color: #f8fafc;
+        border: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        font-weight: 800;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-qty:hover {
+        background: #475569;
+    }
+    .cart-qty-val {
+        background: #0284c7;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-weight: 800;
+        font-size: 12px;
+    }
+    .btn-del {
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+        border: 1px solid #ef4444;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn-del:hover {
+        background: #ef4444;
+        color: white;
+    }
+    .total-box {
+        background: #1e293b;
+        border: 2px solid #10b981;
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 16px;
+        text-align: right;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .total-label {
+        color: #94a3b8;
+        font-weight: 700;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .total-amount {
+        color: #10b981;
+        font-weight: 900;
+        font-size: 24px;
+    }
+    .btn-submit-pos {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 800;
+        font-size: 16px;
+        padding: 16px;
+        width: 100%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+        transition: all 0.2s;
+    }
+    .btn-submit-pos:hover {
+        background: linear-gradient(135deg, #059669, #047857);
+        transform: translateY(-1px);
+    }
+</style>
+
+<div class="pos-container">
+    <div class="pos-card">
+        <div class="pos-header">
+            <h2 class="pos-title">🛒 Moduł Sprzedaży (Punkt Kasowy)</h2>
+            <p class="pos-subtitle">
+                Szybka sprzedaż w punkcie stacjonarnym. Każda zatwierdzona transakcja natychmiast zdejmuje towar z Magazynu Głównego i w czasie rzeczywistym aktualizuje stany w sklepach internetowych (<strong>rustec.pl</strong> oraz <strong>mieszalniaplock.pl</strong>).
+            </p>
+        </div>
+        
+        <div class="pos-grid">
+            <!-- LEWA STRONA: PRODUKTY I ZAMÓWIENIA ONLINE -->
+            <div class="pos-main">
+                <div class="products-header">
+                    <h3 class="products-title">Główne Produkty RUSTEC</h3>
+                    <button type="button" onclick="fetchWooStock()" class="btn-refresh" id="btnRefreshStock">
+                        🔄 <span>Odśwież stany sklepu</span>
+                    </button>
+                </div>
+                
+                <div class="prod-grid">
+                    <!-- 1. Próbka 50ml -->
+                    {% set item_sample = local_stocks.get('RUSTEC - Próbka 50ml', {'qty': 0, 'price': 0.0}) %}
+                    <div class="prod-card" onclick="addToCart('RUSTEC - Próbka 50ml')">
+                        <div>
+                            <div class="prod-name">➕ Próbka 50ml (Tester B2B)</div>
+                            <div class="prod-price">
+                                {% if item_sample.price > 0 %}
+                                    {{ "%.2f"|format(item_sample.price) }} zł
+                                {% else %}
+                                    0,00 zł <span style="font-size:12px; font-weight:normal; color:#94a3b8;">(Gratis / B2B)</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="prod-stock-row">
+                            <span class="stock-badge-mag">Magazyn: <strong>{{ item_sample.qty }} szt.</strong></span>
+                            <span class="stock-badge-shop">Sklep: <strong id="woo_50ml">{{ store_stock.get('SAMPLE', 0) }} szt.</strong></span>
+                        </div>
+                        <button type="button" class="btn-add-tile">➕ Dodaj do paragonu</button>
+                    </div>
+
+                    <!-- 2. Butelka 1L -->
+                    {% set item_1l = local_stocks.get('RUSTEC - Butelka 1L', {'qty': 0, 'price': 169.0}) %}
+                    <div class="prod-card" onclick="addToCart('RUSTEC - Butelka 1L')">
+                        <div>
+                            <div class="prod-name">➕ Butelka 1 Litr HDPE</div>
+                            <div class="prod-price">{{ "%.2f"|format(item_1l.price or 169.0) }} zł <span style="font-size:12px; font-weight:normal; color:#94a3b8;">brutto</span></div>
+                        </div>
+                        <div class="prod-stock-row">
+                            <span class="stock-badge-mag">Magazyn: <strong>{{ item_1l.qty }} szt.</strong></span>
+                            <span class="stock-badge-shop">Sklep: <strong id="woo_1l">{{ store_stock.get('1L', 0) }} szt.</strong></span>
+                        </div>
+                        <button type="button" class="btn-add-tile">➕ Dodaj do paragonu</button>
+                    </div>
+
+                    <!-- 3. Kanister 5L -->
+                    {% set item_5l = local_stocks.get('RUSTEC - Kanister 5L', {'qty': 0, 'price': 802.75}) %}
+                    <div class="prod-card" onclick="addToCart('RUSTEC - Kanister 5L')">
+                        <div>
+                            <div class="prod-name">➕ Kanister 5 Litrów UN</div>
+                            <div class="prod-price">{{ "%.2f"|format(item_5l.price or 802.75) }} zł <span style="font-size:12px; font-weight:normal; color:#94a3b8;">brutto</span></div>
+                        </div>
+                        <div class="prod-stock-row">
+                            <span class="stock-badge-mag">Magazyn: <strong>{{ item_5l.qty }} szt.</strong></span>
+                            <span class="stock-badge-shop">Sklep: <strong id="woo_5l">{{ store_stock.get('5L', 0) }} szt.</strong></span>
+                        </div>
+                        <button type="button" class="btn-add-tile">➕ Dodaj do paragonu</button>
+                    </div>
+
+                    <!-- 4. Kanister 20L -->
+                    {% set item_20l = local_stocks.get('RUSTEC - Kanister 20L', {'qty': 0, 'price': 2800.0}) %}
+                    <div class="prod-card" onclick="addToCart('RUSTEC - Kanister 20L')">
+                        <div>
+                            <div class="prod-name">➕ Kanister 20 Litrów</div>
+                            <div class="prod-price">{{ "%.2f"|format(item_20l.price or 2800.0) }} zł <span style="font-size:12px; font-weight:normal; color:#94a3b8;">brutto</span></div>
+                        </div>
+                        <div class="prod-stock-row">
+                            <span class="stock-badge-mag">Magazyn: <strong>{{ item_20l.qty }} szt.</strong></span>
+                            <span class="stock-badge-shop">Sklep: <strong id="woo_20l">0 szt.</strong></span>
+                        </div>
+                        <button type="button" class="btn-add-tile">➕ Dodaj do paragonu</button>
+                    </div>
+                </div>
+
+                <!-- SKANER KODÓW / DODATKOWE POZYCJE -->
+                <div class="scanner-box">
+                    <div class="scanner-title">🔍 Inne towary (czytnik kodów kreskowych lub wpisanie nazwy):</div>
+                    <div class="scanner-input-group">
+                        <input type="text" id="custom_item" placeholder="Zeskanuj kod kreskowy lub wpisz nazwę towaru..." class="scanner-input">
+                        <button type="button" onclick="addCustom()" class="btn-scanner">➕ Dodaj</button>
+                    </div>
+                </div>
+
+                <!-- ZAMÓWIENIA ZE SKLEPU DO REALIZACJI STACJONARNEJ -->
+                <div class="online-orders-section">
+                    <div class="online-orders-title">
+                        🌐 Zamówienia ze sklepu internetowego (Do realizacji w punkcie)
+                    </div>
+                    {% if online_orders %}
+                        {% for order in online_orders %}
+                            <div class="order-card">
+                                <div>
+                                    <strong style="color: #60a5fa; font-size: 15px;">{{ order.client_name }}</strong><br>
+                                    <span style="color: #94a3b8; font-size: 12px;">Źródło: {{ order.source or 'Sklep' }} | Wpłynęło: {{ order.created_at }}</span>
+                                </div>
+                                <form action="{{ url_for('pos_realizuj_online', order_id=order.id) }}" method="POST" style="margin: 0;">
+                                    <button type="submit" class="btn btn-primary" style="background:#2563eb; font-size:13px; font-weight:700; padding:8px 14px; border:none; border-radius:6px; cursor:pointer;">
+                                        🛒 Wydaj i Drukuj Potwierdzenie
+                                    </button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="color: #94a3b8; font-style: italic; background: #0f172a; padding: 14px; border-radius: 6px; text-align: center; font-size: 13px; border: 1px dashed #334155;">
+                            Brak oczekujących zamówień internetowych z odbiorem osobistym.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- PRAWA STRONA: PARAGON / KOSZYK -->
+            <div class="pos-cart-panel">
+                <div class="cart-title">
+                    <span>Twój Koszyk (Paragon)</span>
+                    <button type="button" onclick="clearCart()" style="background:transparent; border:none; color:#94a3b8; font-size:12px; cursor:pointer; text-decoration:underline;">Wyczyść</button>
+                </div>
+
+                <form action="{{ url_for('pos_zapisz') }}" method="POST" id="posForm">
+                    <ul id="cart-items" class="cart-list">
+                        <li style="color: #64748b; font-style: italic; text-align: center; margin-top: 60px;">Koszyk jest pusty</li>
+                    </ul>
+
+                    <input type="hidden" name="cart_data" id="cart_data">
+
+                    <div class="total-box">
+                        <span class="total-label">Do zapłaty:</span>
+                        <div>
+                            <span id="cart-total" class="total-amount">0.00</span>
+                            <span style="color: #10b981; font-weight: 800; font-size: 16px;"> zł</span>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="submitCart()" class="btn-submit-pos">
+                        💳 ZATWIERDŹ SPRZEDAŻ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Bezpieczny cennik z gwarantowanymi liczbami zmiennoprzecinkowymi (brak błędu None is not defined)
+    const prices = {
+        "RUSTEC - Próbka 50ml": 0.0,
+        "RUSTEC - Butelka 1L": 169.0,
+        "RUSTEC - Kanister 5L": 802.75,
+        "RUSTEC - Kanister 20L": 2800.0,
+        {% for name, data in local_stocks.items() %}
+        "{{ name }}": {{ (data.price or 0.0) | float }},
+        {% endfor %}
+    };
+
+    // Odpytywanie o stany w WooCommerce / rustec.pl
+    function fetchWooStock() {
+        const btn = document.getElementById('btnRefreshStock');
+        if (btn) btn.innerHTML = '⏳ <span>Odpytywanie...</span>';
+        
+        fetch('/api/woo_stock')
+            .then(res => res.json())
+            .then(data => {
+                if(data.error) {
+                    console.error("Błąd pobierania stanów:", data.error);
+                    return;
+                }
+                const q50 = data['RUSTEC 50ML'] !== undefined ? data['RUSTEC 50ML'] : (data.stock ? data.stock['SAMPLE'] : '?');
+                const q1 = data['RUSTEC 1L'] !== undefined ? data['RUSTEC 1L'] : (data.stock ? data.stock['1L'] : '?');
+                const q5 = data['RUSTEC 5L'] !== undefined ? data['RUSTEC 5L'] : (data.stock ? data.stock['5L'] : '?');
+                const q20 = data['RUSTEC 20L'] !== undefined ? data['RUSTEC 20L'] : (data.stock ? data.stock['20L'] : '0');
+
+                document.getElementById('woo_50ml').innerText = q50 + ' szt.';
+                document.getElementById('woo_1l').innerText = q1 + ' szt.';
+                document.getElementById('woo_5l').innerText = q5 + ' szt.';
+                document.getElementById('woo_20l').innerText = q20 + ' szt.';
+            })
+            .catch(err => console.error(err))
+            .finally(() => {
+                if (btn) btn.innerHTML = '🔄 <span>Odśwież stany sklepu</span>';
+            });
+    }
+
+    let cart = {};
+
+    // Obsługa skanera kodów kreskowych
+    const customInput = document.getElementById("custom_item");
+    if (customInput) {
+        customInput.addEventListener("keyup", function(event) {
+            if (event.key === "Enter") {
+                addCustom();
+            }
+        });
+    }
+
+    function addToCart(itemName) {
+        if(cart[itemName]) {
+            cart[itemName]++;
+        } else {
+            cart[itemName] = 1;
+        }
+        renderCart();
+    }
+
+    function addCustom() {
+        const input = document.getElementById('custom_item');
+        const val = input.value.trim();
+        if(val) {
+            addToCart(val);
+            input.value = '';
+            input.focus();
+        }
+    }
+
+    function changeQty(itemName, delta) {
+        if(!cart[itemName]) return;
+        cart[itemName] += delta;
+        if(cart[itemName] <= 0) {
+            delete cart[itemName];
+        }
+        renderCart();
+    }
+
+    function removeFromCart(itemName) {
+        if(cart[itemName]) {
+            delete cart[itemName];
+        }
+        renderCart();
+    }
+
+    function clearCart() {
+        cart = {};
+        renderCart();
+    }
+
+    function renderCart() {
+        const ul = document.getElementById('cart-items');
+        ul.innerHTML = '';
+
+        if(Object.keys(cart).length === 0) {
+            ul.innerHTML = '<li style="color: #64748b; font-style: italic; text-align: center; margin-top: 60px;">Koszyk jest pusty</li>';
+            document.getElementById('cart-total').innerText = '0.00';
+            return;
+        }
+
+        let totalSum = 0;
+
+        for(const [name, qty] of Object.entries(cart)) {
+            let price = prices[name] !== undefined ? prices[name] : 0.0;
+            let lineTotal = price * qty;
+            totalSum += lineTotal;
+
+            ul.innerHTML += `
+            <li class="cart-item">
+                <div class="cart-item-info">
+                    <span class="cart-item-name">${name}</span>
+                    <span class="cart-item-sub">${price.toFixed(2)} zł x ${qty} = <strong>${lineTotal.toFixed(2)} zł</strong></span>
+                </div>
+                <div class="cart-qty-ctrls">
+                    <button type="button" class="btn-qty" onclick="changeQty('${name}', -1)">-</button>
+                    <span class="cart-qty-val">${qty}</span>
+                    <button type="button" class="btn-qty" onclick="changeQty('${name}', 1)">+</button>
+                    <button type="button" class="btn-del" onclick="removeFromCart('${name}')" title="Usuń">&times;</button>
+                </div>
+            </li>`;
+        }
+
+        document.getElementById('cart-total').innerText = totalSum.toFixed(2);
+    }
+
+    function submitCart() {
+        if(Object.keys(cart).length === 0) {
+            alert('Dodaj produkty do koszyka przed zatwierdzeniem sprzedaży!');
+            return;
+        }
+
+        const btn = document.querySelector('.btn-submit-pos');
+        btn.innerHTML = '⏳ ZAPISYWANIE TRANSAKCJI...';
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+
+        document.getElementById('cart_data').value = JSON.stringify(cart);
+        document.getElementById('posForm').submit();
+    }
+
+    // Załaduj stany sklepu w tle po załadowaniu
+    window.addEventListener('DOMContentLoaded', () => {
+        fetchWooStock();
+    });
+</script>
+{% endblock %}
