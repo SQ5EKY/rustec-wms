@@ -4906,6 +4906,14 @@ def api_ewa_push_stock():
     stocks = data.get('stocks') or {}
     updated = []
     
+    EWA_DEFAULT_NAMES = {
+        '0203': 'RUSTEC - Butelka 1L',
+        '0216': 'RUSTEC - Kanister 5L',
+        '0206': 'RUSTEC - Kanister 20L',
+        '0207': 'RUSTEC - Próbka 50ml',
+        '0208': 'RUSTEC - Atomizer 400ml',
+        '0209': 'RUSTEC - Koncentrat',
+    }
     for idx_key, val in stocks.items():
         idx_str = str(idx_key).strip()
         try:
@@ -4916,7 +4924,16 @@ def api_ewa_push_stock():
             (LocalItem.item_index == idx_str) | 
             (LocalItem.name.ilike(f"%{idx_str}%"))
         ).first()
-        if item:
+        if not item and idx_str in EWA_DEFAULT_NAMES:
+            item = LocalItem.query.filter_by(name=EWA_DEFAULT_NAMES[idx_str]).first()
+            if not item:
+                item = LocalItem(name=EWA_DEFAULT_NAMES[idx_str], warehouse='Główny', item_index=idx_str, quantity=qty_val)
+                db.session.add(item)
+            else:
+                item.item_index = idx_str
+                item.quantity = qty_val
+            updated.append({'index': idx_str, 'name': item.name, 'quantity': qty_val})
+        elif item:
             item.quantity = qty_val
             updated.append({'index': idx_str, 'name': item.name, 'quantity': qty_val})
             
@@ -4968,6 +4985,17 @@ def ensure_app_initialized():
                 db.session.add(LocalUser(server_id=3, username='Magazynier', role='magazyn', password_hash=generate_password_hash('1234')))
             if not LocalUser.query.filter_by(role='sprzedaz').first():
                 db.session.add(LocalUser(server_id=4, username='Sprzedaż', role='sprzedaz', password_hash=generate_password_hash('1234')))
+            # Domyślne towary jeśli tabela jest pusta (np. czysty start w chmurze)
+            if LocalItem.query.count() == 0:
+                default_items = [
+                    ('RUSTEC - Butelka 1L', '0203', 15.0),
+                    ('RUSTEC - Kanister 5L', '0216', 13.0),
+                    ('RUSTEC - Kanister 20L', '0206', 1.0),
+                    ('RUSTEC - Próbka 50ml', '0207', 1.0),
+                    ('RUSTEC - Atomizer 400ml', '0208', 1.0),
+                ]
+                for iname, iidx, iqty in default_items:
+                    db.session.add(LocalItem(name=iname, warehouse='Główny', item_index=iidx, quantity=iqty))
             db.session.commit()
     except Exception as e:
         print(f"Błąd inicjalizacji bazy: {e}")
